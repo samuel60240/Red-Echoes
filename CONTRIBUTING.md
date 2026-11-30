@@ -1,213 +1,213 @@
-# Contribuire a Red Echoes
+# Contributing to Red Echoes
 
-Grazie per l'interesse verso **Red Echoes**! Questo documento spiega come
-partecipare al progetto: proporre ottimizzazioni, idee di design, nuovi capitoli
-della storia o segnalare e correggere bug.
+Thank you for your interest in **Red Echoes**! This document explains how to
+take part in the project: propose optimizations, design ideas, new story
+chapters, or report and fix bugs.
 
-> *"Ogni dettaglio potrebbe rappresentare un indizio."* Vale anche per le segnalazioni:
-> più sono precise, più è facile lavorarci.
-
----
-
-## Indice
-1. [Come iniziare](#come-iniziare)
-2. [Flusso di lavoro con Git](#flusso-di-lavoro-con-git)
-3. [Proposte di ottimizzazione](#proposte-di-ottimizzazione)
-4. [Proposte di design](#proposte-di-design)
-5. [Proposte per i capitoli della storia](#proposte-per-i-capitoli-della-storia)
-6. [Segnalazione e revisione dei bug](#segnalazione-e-revisione-dei-bug)
-7. [Revisione delle Pull Request](#revisione-delle-pull-request)
-8. [Sicurezza](#sicurezza)
+> *"Every detail could be a clue."* This applies to reports too:
+> the more precise they are, the easier they are to work on.
 
 ---
 
-## Come iniziare
+## Table of Contents
+1. [Getting started](#getting-started)
+2. [Git workflow](#git-workflow)
+3. [Optimization proposals](#optimization-proposals)
+4. [Design proposals](#design-proposals)
+5. [Story chapter proposals](#story-chapter-proposals)
+6. [Reporting and reviewing bugs](#reporting-and-reviewing-bugs)
+7. [Pull Request review](#pull-request-review)
+8. [Security](#security)
 
-1. Leggi il [README](README.md) per conoscere storia, ambientazione e struttura dei moduli 3D.
-2. Clona il repository:
+---
+
+## Getting started
+
+1. Read the [README](README.md) to learn about the story, the setting and the structure of the 3D modules.
+2. Clone the repository:
    ```
-   git clone <url-del-repository>
+   git clone <repository-url>
    ```
-3. Installa gli strumenti usati dal progetto: **Blender** e **Python**
-   (usa le stesse versioni del resto del team, indicate dal project manager).
-4. Prima di iniziare un lavoro, controlla le **Issue** aperte: qualcuno potrebbe
-   già occuparsene. Se non c'è, aprine una nuova.
+3. Install the tools used by the project: **Blender** and **Python**
+   (use the same versions as the rest of the team, as specified by the project manager).
+4. Before starting any work, check the open **Issues**: someone might
+   already be working on it. If there is none, open a new one.
 
 ---
 
-## Flusso di lavoro con Git
+## Git workflow
 
-- **Non fare commit diretti su `main`.**
-- Crea un branch per ogni modifica, con un nome che ne descriva lo scopo:
+- **Do not commit directly to `main`.**
+- Create a branch for each change, with a name that describes its purpose:
 
-  | Tipo di lavoro    | Esempio di branch           |
-  |-------------------|-----------------------------|
-  | Ottimizzazione    | `opt/riduzione-poligoni-bosco` |
-  | Design            | `design/modulo-roccioso`    |
-  | Storia            | `story/capitolo-2`          |
-  | Correzione bug    | `fix/sentiero-non-allineato`|
+  | Type of work      | Branch example                    |
+  |-------------------|-----------------------------------|
+  | Optimization      | `opt/reduce-forest-polygons`      |
+  | Design            | `design/rocky-module`             |
+  | Story             | `story/chapter-2`                 |
+  | Bug fix           | `fix/misaligned-path`             |
 
-- Scrivi messaggi di commit chiari e in italiano, al passato:
+- Write clear commit messages in Italian, in the past tense:
   `Aggiunto modulo lago`, `Corretto allineamento del sentiero`.
-- A lavoro finito apri una **Pull Request** collegata alla Issue
-  (scrivi `Closes #numero` nella descrizione).
-- Non committare file temporanei di Blender (`.blend1`, `.blend2`): devono stare nel `.gitignore`.
+- When the work is done, open a **Pull Request** linked to the Issue
+  (write `Closes #number` in the description).
+- Do not commit Blender temporary files (`.blend1`, `.blend2`): they must be listed in `.gitignore`.
 
 ---
 
-## Proposte di ottimizzazione
+## Optimization proposals
 
-L'obiettivo è rendere il gioco **più leggero** sia da scaricare sia da eseguire.
-Apri una Issue con l'etichetta `ottimizzazione` e descrivi:
+The goal is to make the game **lighter**, both to download and to run.
+Open an Issue with the `optimization` label and describe:
 
-- **Cosa** vuoi ottimizzare (modello, texture, script, struttura dei file).
-- **Perché**: il problema attuale (es. file troppo pesante, rallentamenti).
-- **Come**: la soluzione proposta.
-- **Risultato misurato**: valori prima e dopo, se possibile
-  (dimensione del file, numero di poligoni, FPS).
+- **What** you want to optimize (model, texture, script, file structure).
+- **Why**: the current problem (e.g. file too large, slowdowns).
+- **How**: the proposed solution.
+- **Measured result**: before and after values, if possible
+  (file size, polygon count, FPS).
 
-Idee su cui lavorare:
+Ideas to work on:
 
-- **Modelli 3D**
-  - ridurre il numero di poligoni con il modificatore *Decimate*
-  - usare livelli di dettaglio (**LOD**): modelli semplificati per gli oggetti lontani
-  - eliminare facce nascoste o mai visibili dal giocatore
-- **Vegetazione**
-  - usare **istanze** (*linked duplicates*) per alberi e cespugli ripetuti,
-    invece di copie indipendenti
-  - sostituire la vegetazione lontana con piani texturizzati (*billboard*)
-- **Texture**
-  - ridurre la risoluzione dove non serve (es. 1K invece di 4K per oggetti piccoli)
-  - riunire più texture in un unico **atlas**
-  - preferire formati compressi
-- **Moduli (Tiles)**
-  - riutilizzare gli stessi elementi tra tessere diverse
-  - caricare solo i moduli vicini al giocatore
+- **3D models**
+  - reduce the polygon count with the *Decimate* modifier
+  - use levels of detail (**LOD**): simplified models for distant objects
+  - remove hidden faces or faces never visible to the player
+- **Vegetation**
+  - use **instances** (*linked duplicates*) for repeated trees and bushes,
+    instead of independent copies
+  - replace distant vegetation with textured planes (*billboards*)
+- **Textures**
+  - reduce the resolution where it is not needed (e.g. 1K instead of 4K for small objects)
+  - combine multiple textures into a single **atlas**
+  - prefer compressed formats
+- **Modules (Tiles)**
+  - reuse the same elements across different tiles
+  - load only the modules close to the player
 - **Repository**
-  - valutare **Git LFS** per i file `.blend` e le texture più pesanti
-  - rimuovere asset non più usati
+  - consider **Git LFS** for `.blend` files and the heaviest textures
+  - remove assets that are no longer used
 
 ---
 
-## Proposte di design
+## Design proposals
 
-Per proporre nuovi ambienti, oggetti o modifiche visive apri una Issue con
-l'etichetta `design`. Allegare un'immagine (schizzo, render o reference) aiuta molto.
+To propose new environments, objects or visual changes, open an Issue with
+the `design` label. Attaching an image (sketch, render or reference) helps a lot.
 
-Ogni proposta dovrebbe rispettare l'identità visiva del progetto:
+Every proposal should respect the visual identity of the project:
 
-- **Vegetazione rossastra**, coerente con la luce della nana rossa di Kepler-186f.
-- **Elementi naturali**: specchi d'acqua, torrenti e laghi.
-- **Architettura scientifica abbandonata**: strutture modulari, stazioni di ricerca, ponti logistici.
+- **Reddish vegetation**, consistent with the light of Kepler-186f's red dwarf.
+- **Natural elements**: bodies of water, streams and lakes.
+- **Abandoned scientific architecture**: modular structures, research stations, logistics bridges.
 
-### Regole per i nuovi moduli (Tiles)
+### Rules for new modules (Tiles)
 
-- Rispettare le **dimensioni standard** delle tessere concordate dal team.
-- Il **sentiero comune** deve entrare e uscire negli stessi punti degli altri moduli,
-  così le tessere si raccordano tra loro.
-- Nomi dei file coerenti: `tile_<tipo>.blend` (es. `tile_bosco.blend`, `tile_lago.blend`).
-- Indicare nella proposta se il modulo serve a un **enigma** o a un **evento della storia**.
+- Respect the **standard tile dimensions** agreed upon by the team.
+- The **common path** must enter and exit at the same points as in the other modules,
+  so that tiles connect to each other.
+- Consistent file names: `tile_<type>.blend` (e.g. `tile_forest.blend`, `tile_lake.blend`).
+- State in the proposal whether the module is meant for a **puzzle** or a **story event**.
 
-### Modello di proposta
+### Proposal template
 
 ```
-Titolo: [Design] Nome della proposta
-Tipo: nuovo modulo / oggetto / modifica visiva / interfaccia
-Descrizione: cosa si vuole aggiungere o cambiare
-Ruolo nel gioco: esplorazione / enigma / narrazione
-Riferimenti: immagini o schizzi allegati
+Title: [Design] Proposal name
+Type: new module / object / visual change / interface
+Description: what you want to add or change
+Role in the game: exploration / puzzle / narrative
+References: attached images or sketches
 ```
 
 ---
 
-## Proposte per i capitoli della storia
+## Story chapter proposals
 
-La trama di Red Echoes si costruisce capitolo per capitolo. Chi vuole proporre
-la continuazione della storia apra una Issue con l'etichetta `storia`.
+The plot of Red Echoes is built chapter by chapter. Anyone who wants to propose
+a continuation of the story should open an Issue with the `story` label.
 
-### Punti fermi da rispettare
+### Fixed points to respect
 
-- Il protagonista è l'**astronauta** inviato a indagare sulla spedizione scomparsa.
-- La narrazione si basa su **indizi**: documenti, registrazioni audio e campioni scientifici.
-- Devono emergere **informazioni contraddittorie** che mettono in dubbio la versione ufficiale.
-- La storia converge verso una **scelta finale** con **due finali possibili**:
-  ogni capitolo dovrebbe contribuire a preparare quella scelta.
+- The protagonist is the **astronaut** sent to investigate the missing expedition.
+- The narrative is based on **clues**: documents, audio recordings and scientific samples.
+- **Contradictory information** must emerge that casts doubt on the official version.
+- The story converges toward a **final choice** with **two possible endings**:
+  each chapter should help set up that choice.
 
-### Modello di proposta
+### Proposal template
 
 ```
-Titolo: [Storia] Capitolo N – Titolo provvisorio
-Riassunto: cosa succede, in poche righe
-Ambientazione: moduli coinvolti (pianura, bosco, lago, roccioso, struttura)
-Indizi introdotti: documenti, audio, campioni
-Enigmi: eventuali puzzle ambientali
-Collegamento ai finali: quale finale rende più probabile o quali dubbi solleva
+Title: [Story] Chapter N – Working title
+Summary: what happens, in a few lines
+Setting: modules involved (plain, forest, lake, rocky, structure)
+Clues introduced: documents, audio, samples
+Puzzles: any environmental puzzles
+Link to the endings: which ending it makes more likely or which doubts it raises
 ```
 
-Le proposte vengono discusse nella Issue prima di essere scritte in modo
-definitivo, così da mantenere coerente la linea temporale degli eventi.
+Proposals are discussed in the Issue before being written in their final
+form, so that the timeline of events stays consistent.
 
 ---
 
-## Segnalazione e revisione dei bug
+## Reporting and reviewing bugs
 
-### Segnalare un bug
+### Reporting a bug
 
-Prima di aprire una nuova Issue, controlla che il bug non sia già stato segnalato.
-Poi apri una Issue con l'etichetta `bug` e includi:
+Before opening a new Issue, check that the bug has not already been reported.
+Then open an Issue with the `bug` label and include:
 
 ```
-Titolo: [Bug] Descrizione breve
-Descrizione: cosa succede
-Passaggi per riprodurlo:
+Title: [Bug] Short description
+Description: what happens
+Steps to reproduce:
   1. ...
   2. ...
-Comportamento atteso: cosa dovrebbe succedere
-Comportamento attuale: cosa succede invece
-Screenshot o video: se utili
-Ambiente: sistema operativo, versione di Blender / Python
+Expected behavior: what should happen
+Actual behavior: what happens instead
+Screenshots or video: if useful
+Environment: operating system, Blender / Python version
 ```
 
-### Gravità
+### Severity
 
-Per aiutare a stabilire le priorità, indica la gravità:
+To help set priorities, indicate the severity:
 
-| Livello   | Significato                                          |
-|-----------|------------------------------------------------------|
-| `critico` | il gioco si blocca, non si avvia o si perdono dati   |
-| `alto`    | una funzionalità importante non funziona             |
-| `medio`   | problema fastidioso ma aggirabile                    |
-| `basso`   | dettaglio grafico o di testo                         |
+| Level      | Meaning                                                  |
+|------------|----------------------------------------------------------|
+| `critical` | the game freezes, does not start, or data is lost        |
+| `high`     | an important feature does not work                       |
+| `medium`   | annoying problem, but there is a workaround              |
+| `low`      | graphical or text detail                                 |
 
-### Correggere un bug
+### Fixing a bug
 
-1. Assegnati la Issue (o scrivi un commento) per evitare lavori doppi.
-2. Crea un branch `fix/<descrizione>`.
-3. Correggi il problema e verifica che non ne crei di nuovi.
-4. Apri una Pull Request che spieghi la causa del bug e la soluzione adottata.
-
----
-
-## Revisione delle Pull Request
-
-Ogni Pull Request deve essere **revisionata da almeno un altro membro del team**
-prima del merge. Chi revisiona controlla che:
-
-- la modifica faccia quello che dichiara e sia collegata a una Issue;
-- i moduli 3D rispettino dimensioni, sentiero comune e convenzioni sui nomi;
-- non ci siano file inutili, temporanei o troppo pesanti;
-- gli script Python funzionino e siano leggibili;
-- la storia resti coerente con i capitoli già approvati.
-
-I commenti di revisione devono essere costruttivi: si critica il lavoro, non la persona.
+1. Assign the Issue to yourself (or leave a comment) to avoid duplicate work.
+2. Create a `fix/<description>` branch.
+3. Fix the problem and check that it does not create new ones.
+4. Open a Pull Request that explains the cause of the bug and the adopted solution.
 
 ---
 
-## Sicurezza
+## Pull Request review
 
-Per problemi di sicurezza **non aprire una Issue pubblica**: segui le istruzioni
+Every Pull Request must be **reviewed by at least one other team member**
+before merging. The reviewer checks that:
+
+- the change does what it claims and is linked to an Issue;
+- the 3D modules respect the dimensions, the common path and the naming conventions;
+- there are no unnecessary, temporary or overly heavy files;
+- the Python scripts work and are readable;
+- the story stays consistent with the chapters already approved.
+
+Review comments must be constructive: criticize the work, not the person.
+
+---
+
+## Security
+
+For security issues **do not open a public Issue**: follow the instructions
 in [SECURITY.md](SECURITY.md).
 
 ---
 
-*Ogni contributo, grande o piccolo, aiuta a fare luce su ciò che è successo su Kepler-186f.*
+*Every contribution, big or small, helps shed light on what happened on Kepler-186f.*

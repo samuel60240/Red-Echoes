@@ -2,68 +2,68 @@
 
 # Red Echoes 
 
-> *"Ogni dettaglio potrebbe rappresentare un indizio."*
+> *"Every detail could be a clue."*
 
 ---
 
-##  Indice
-1. [Panoramica del Progetto](#-panoramica-del-progetto)
-2. [Introduzione alla Storia](#-introduzione-alla-storia)
-3. [Pilastri di Gameplay e Meccaniche](#-pilastri-di-gameplay-e-meccaniche)
-4. [Design e Ambientazione](#-design-e-ambientazione)
-5. [Caratteristiche Tecniche](#-caratteristiche-tecniche)
-6. [Struttura dei Moduli 3D](#-struttura-dei-moduli-3d)
+##  Table of Contents
+1. [Project Overview](#project-overview)
+2. [Story Introduction](#story-introduction)
+3. [Gameplay Pillars and Mechanics](#gameplay-pillars-and-mechanics)
+4. [Design and Setting](#design-and-setting)
+5. [Technical Features](#technical-features)
+6. [3D Module Structure](#3d-module-structure)
 
 ---
 
-##  Panoramica del Progetto
-* **Titolo:** Red Echoes
-* **Genere:** Avventura Investigativa / Esplorazione 3D
-* **Piattaforma Target:** PC
-* **Engine / Tools:** Blender (Modellazione 3D e Moduli), Python
+##  Project Overview
+* **Title:** Red Echoes
+* **Genre:** Investigative Adventure / 3D Exploration
+* **Target Platform:** PC
+* **Engine / Tools:** Blender (3D Modeling and Modules), Python
 
 ---
 
-##  Introduzione alla Storia
-**Red Echoes** – Introduzione alla storia
-Red Echoes è un videogioco d'avventura in 3D ambientato su Kepler-186f, un pianeta extrasolare caratterizzato, da vaste foreste dalla vegetazione rossastra, specchi d'acqua e strutture scientifiche abbandonate. L'ambientazione si ispira alle caratteristiche astronomiche del pianeta e offre uno scenario misterioso nel quale esplorazione e investigazione costituiscono gli elementi centrali dell'esperienza di gioco.
-La storia ha inizio quando una spedizione scientifica inviata sul pianeta interrompe improvvisamente ogni comunicazione con la Terra. Per fare luce sull'accaduto, viene organizzata una nuova missione con l'obiettivo di recuperare i dati raccolti e ricostruire gli ultimi eventi che hanno preceduto la scomparsa dell'equipaggio. Il giocatore assume il ruolo dell'astronauta incaricato di condurre l'indagine e si trova ad affrontare un ambiente sconosciuto, nel quale ogni dettaglio potrebbe rappresentare un indizio.
-Attraverso l'esplorazione degli ambienti, la raccolta di documenti e registrazioni e l'utilizzo di strumenti scientifici, il giocatore dovrà risolvere enigmi e ricostruire progressivamente gli avvenimenti. Nel corso della missione emergeranno informazioni contraddittorie che metteranno in dubbio la versione ufficiale della spedizione, facendo sorgere nuovi interrogativi sulla natura della scoperta effettuata su Kepler-186f.
-L'obiettivo del gioco è quindi accompagnare il giocatore in un'indagine narrativa nella quale osservazione, ragionamento e capacità di collegare gli indizi sono fondamentali per proseguire.
+##  Story Introduction
+**Red Echoes** – Story introduction
+Red Echoes is a 3D adventure video game set on Kepler-186f, an exoplanet characterized by vast forests of reddish vegetation, bodies of water and abandoned scientific structures. The setting is inspired by the astronomical characteristics of the planet and offers a mysterious scenario in which exploration and investigation are the core elements of the gameplay experience.
+The story begins when a scientific expedition sent to the planet suddenly cuts off all communication with Earth. To shed light on what happened, a new mission is organized with the goal of recovering the collected data and reconstructing the last events that preceded the disappearance of the crew. The player takes on the role of the astronaut tasked with leading the investigation and faces an unknown environment in which every detail could be a clue.
+By exploring the environments, collecting documents and recordings, and using scientific tools, the player will have to solve puzzles and progressively reconstruct the events. Over the course of the mission, contradictory information will emerge that casts doubt on the official version of the expedition, raising new questions about the nature of the discovery made on Kepler-186f.
+The goal of the game is therefore to guide the player through a narrative investigation in which observation, reasoning and the ability to connect clues are essential to move forward.
 
 ---
 
-##  Pilastri di Gameplay e Meccaniche
+##  Gameplay Pillars and Mechanics
 
-* **Esplorazione e Investigazione:** 
-  Il giocatore esplora liberamente gli ambienti per raccogliere documenti, registrazioni audio e campioni tramite strumenti scientifici dedicati.
-* **Risoluzione di Enigmi:**
-  Gli indizi raccolti serviranno per risolvere puzzle ambientali e ricostruire progressivamente la linea temporale degli eventi.
-* **Narrativa a Bivi e Tensione:**
-  Nel corso della missione emergeranno informazioni contraddittorie che metteranno in dubbio la versione ufficiale della spedizione, sollevando interrogativi sulla vera natura della scoperta effettuata su Kepler-186f.
-* **Finali Multipli (Bifurcazione Narrativa):**
-  La missione si concluderà con una scelta cruciale che determinerà l'esito della storia, offrendo **due possibili finali** in base alle decisioni e alle deduzioni del giocatore.
-
----
-
-##  Design e Ambientazione
-
-L'ispirazione visiva e concettuale deriva dalle reali caratteristiche di Kepler-186f:
-* **Vegetazione Rossastra:** Adattamento biologico alla stella madre del pianeta (nana rossa).
-* **Elementi Naturali:** Presenza di specchi d'acqua, torrenti e laghi che intervallano la fitta vegetazione.
-* **Architettura Scientifica Abbandonata:** Strutture modulari, stazioni di ricerca e ponti logistici lasciati dall'equipaggio precedente.
+* **Exploration and Investigation:** 
+  The player freely explores the environments to collect documents, audio recordings and samples using dedicated scientific tools.
+* **Puzzle Solving:**
+  The collected clues will be used to solve environmental puzzles and progressively reconstruct the timeline of events.
+* **Branching Narrative and Tension:**
+  Over the course of the mission, contradictory information will emerge that casts doubt on the official version of the expedition, raising questions about the true nature of the discovery made on Kepler-186f.
+* **Multiple Endings (Narrative Branching):**
+  The mission will end with a crucial choice that determines the outcome of the story, offering **two possible endings** based on the player's decisions and deductions.
 
 ---
 
-##  Struttura dei Moduli 3D
+##  Design and Setting
 
-Per la costruzione della mappa di gioco sono state progettate **tessere modulari (Tiles)** tramite Blender, raccordate da un **sentiero comune** per consentire l'interconnessione dinamica degli scenari:
-
-1. **Modulo Pianura / Prato:** Zona aperta di raccordo con sentiero principale.
-2. **Modulo Bosco:** Vegetazione fitta, alberi e cespugli rossastri disposti fuori dal sentiero.
-3. **Modulo Lago / Torrente:** Specchi d'acqua con ponti o attraversamenti dedicati per la strada.
-4. **Modulo Roccioso:** Zone montuose e avvallamenti per enigmi ambientali.
+The visual and conceptual inspiration comes from the real characteristics of Kepler-186f:
+* **Reddish Vegetation:** A biological adaptation to the planet's parent star (a red dwarf).
+* **Natural Elements:** Bodies of water, streams and lakes interspersed with dense vegetation.
+* **Abandoned Scientific Architecture:** Modular structures, research stations and logistics bridges left behind by the previous crew.
 
 ---
 
-*Documento di Presentazione e Game Design per Red Echoes.*
+##  3D Module Structure
+
+To build the game map, **modular tiles** were designed in Blender, connected by a **common path** to allow dynamic interconnection between scenes:
+
+1. **Plain / Meadow Module:** An open connecting area with the main path.
+2. **Forest Module:** Dense vegetation, with reddish trees and bushes placed off the path.
+3. **Lake / Stream Module:** Bodies of water with dedicated bridges or crossings for the path.
+4. **Rocky Module:** Mountainous areas and hollows for environmental puzzles.
+
+---
+
+*Presentation and Game Design Document for Red Echoes.*

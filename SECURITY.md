@@ -1,52 +1,52 @@
 # Security Policy
 
-## Versioni supportate
+## Supported versions
 
-Red Echoes è un progetto universitario in sviluppo. Le correzioni di sicurezza
-vengono applicate solo all'ultima versione sul branch `main`.
+Red Echoes is a university project under development. Security fixes
+are applied only to the latest version on the `main` branch.
 
-| Versione | Supportata |
+| Version  | Supported  |
 |----------|------------|
 | `main`   | ✅         |
-| altre    | ❌         |
+| others   | ❌         |
 
-## Segnalare una vulnerabilità
+## Reporting a vulnerability
 
-**Non aprire una issue pubblica** per problemi di sicurezza.
+**Do not open a public issue** for security problems.
 
-Puoi segnalare un problema in due modi:
+You can report a problem in two ways:
 
-1. **Consigliato:** usa il pulsante *Report a vulnerability* nella scheda
-   **Security** del repository. La segnalazione resta privata e visibile
-   solo ai maintainer.
-2. In alternativa, scrivi all'indirizzo email indicato nel profilo GitHub
-   del maintainer del progetto.
+1. **Recommended:** use the *Report a vulnerability* button in the repository's
+   **Security** tab. The report stays private and is visible
+   only to the maintainers.
+2. Alternatively, write to the email address shown on the GitHub profile
+   of the project maintainer.
 
-Includi se possibile:
-- descrizione del problema e file coinvolti
-- passaggi per riprodurlo
-- impatto possibile ed eventuale proposta di correzione
+If possible, include:
+- a description of the problem and the files involved
+- steps to reproduce it
+- the possible impact and, optionally, a proposed fix
 
-Cercheremo di rispondere entro 7 giorni. Trattandosi di un progetto d'esame,
-i tempi possono variare durante le sessioni.
+We will try to respond within 7 days. Since this is an exam project,
+response times may vary during exam sessions.
 
-## Ambito
+## Scope
 
-Rientrano nella policy:
-- gli script Python del progetto (inclusi quelli eseguiti in Blender)
-- i file e gli asset distribuiti nel repository
+In scope:
+- the project's Python scripts (including those run in Blender)
+- the files and assets distributed in the repository
 
-Non rientrano:
-- vulnerabilità di Blender, Python o di altre dipendenze esterne
-  (vanno segnalate ai rispettivi progetti)
-- problemi che richiedono accesso fisico o amministrativo alla macchina
+Out of scope:
+- vulnerabilities in Blender, Python or other external dependencies
+  (these should be reported to the respective projects)
+- problems that require physical or administrative access to the machine
 
-## Buone pratiche per i collaboratori
+## Good practices for contributors
 
-- Non committare password, token, chiavi API o dati personali.
-- Configurare Git con l'indirizzo *noreply* di GitHub
-  (Settings → Emails → *Keep my email addresses private*) per non esporre
-  la propria email nei commit.
-- Aprire i file `.blend` di terze parti con l'esecuzione automatica degli
-  script disattivata (Blender: *Preferences → Save & Load → Auto Run Python Scripts*).
-- Usare Pull Request con revisione prima di unire modifiche su `main`.
+- Do not commit passwords, tokens, API keys or personal data.
+- Configure Git with your GitHub *noreply* address
+  (Settings → Emails → *Keep my email addresses private*) so that your
+  email is not exposed in commits.
+- Open third-party `.blend` files with automatic script execution
+  disabled (Blender: *Preferences → Save & Load → Auto Run Python Scripts*).
+- Use reviewed Pull Requests before merging changes into `main`.
