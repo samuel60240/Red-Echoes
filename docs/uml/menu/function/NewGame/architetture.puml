@@ -1,0 +1,89 @@
+@startuml
+hide empty members
+skinparam linetype ortho
+
+' ===== Interfaccia utente =====
+class NewGameButton {
+  + onClick() : void
+}
+
+' ===== Facade =====
+class GameFacade <<Facade>> {
+  + newGame() : boolean
+}
+
+' ===== Salvataggi =====
+class DataManager <<Singleton>> {
+  - {static} instance : DataManager
+  - dati : JSON[4]
+  - currentSlot : int
+  --
+  - DataManager()
+  - listSaves() : void
+  - selectSlot(slot : int) : void
+  - getCurrentSlot() : int
+  + {static} getInstance() : DataManager
+  - deleteSave(slot : int) : void
+  + isSlotEmpty(slot : int) : boolean
+  + loadLastSave() : void
+  + createSave() : void
+}
+
+' ===== Stato della partita =====
+class GameState {
+  + GameState(player : Player, map : GameMap, items : List<GameItem>)
+  + toJson() : JSON
+}
+
+class GameMap {
+  + getSpawnPoint() : Vector3f
+}
+
+' ===== Entità =====
+abstract class Entity {
+  + getPosition() : Vector3f
+}
+class Player {
+  + move(direction : Vector3f) : void
+}
+abstract class GameItem {
+  + {abstract} use(target : Player) : void
+}
+class HealthPotion {
+  + use(target : Player) : void
+}
+class Key {
+  + use(target : Player) : void
+}
+
+' ===== Factory Method =====
+abstract class ItemCreator <<Creator>> {
+  # {abstract} createItem(position : Vector3f) : GameItem
+}
+class PotionCreator {
+  # createItem(position : Vector3f) : GameItem
+}
+class KeyCreator {
+  # createItem(position : Vector3f) : GameItem
+}
+
+' ===== Relazioni =====
+NewGameButton -right-> GameFacade : newGame()
+GameFacade -right-> DataManager : isSlotEmpty() / createSave()
+GameFacade --> "1..*" ItemCreator
+GameFacade -up-> GameState : <<create>>
+DataManager ..> GameState : salva
+
+GameState *-up- "1" Player
+GameState *-right- "1" GameMap
+GameState *-up- "0..*" GameItem
+
+Entity <|-- Player
+Entity <|-- GameItem
+GameItem <|-- HealthPotion
+GameItem <|-- Key
+
+ItemCreator <|-- PotionCreator
+ItemCreator <|-- KeyCreator
+ItemCreator ..> GameItem : <<create>>
+@enduml
