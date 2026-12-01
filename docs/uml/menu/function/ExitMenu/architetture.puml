@@ -1,22 +1,22 @@
 
-@startuml gestioneuscita
+@startuml exit_management
 
 class Client {
 
 }
 
 class MenuFacade {
-    - gestioneUscita: GestioneUscita
+    - exitManager: ExitManager
     + MenuFacade()
-    + esciDalGioco(conferma: boolean): void
+    + exitGame(confirm: boolean): void
 }
 
-class GestioneUscita {
-    + richiediUscita(conferma: boolean): void
-    - chiudiGioco(): void
+class ExitManager {
+    + requestExit(confirm: boolean): void
+    - closeGame(): void
 }
 
 Client ..> MenuFacade
-MenuFacade --> GestioneUscita
+MenuFacade --> ExitManager
 
 @enduml
