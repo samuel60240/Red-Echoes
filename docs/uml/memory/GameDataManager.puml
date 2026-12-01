@@ -1,0 +1,17 @@
+@startuml
+class DataManager <<Singleton>> {
+  - {static} instance : DataManager
+  - dati : JSON[4]
+  - currentSlot : int
+  --
+  - DataManager()
+  - listSaves() : void
+  - selectSlot(slot : int) : void
+  - getCurrentSlot() : int
+  + {static} getInstance() : DataManager
+  - deleteSave(slot : int) : void
+  + isSlotEmpty(slot : int) : boolean
+  + loadLastSave() : void
+  + createSave() : void
+}
+@enduml
