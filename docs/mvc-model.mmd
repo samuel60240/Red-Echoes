@@ -22,8 +22,8 @@ classDiagram
     }
 
 
-  Giocatore -> GameController : input
-  GameController -> GameView : Modulo da visualizzare
+  Giocatore --> GameController : input
+  GameController --> GameView : Modulo da visualizzare
   GameController --> GameModel : richiesta di aggiornamento
   GameView --> GameModel : richiesta di refresh
   GameView --> GameController : Eventi dell'utente
