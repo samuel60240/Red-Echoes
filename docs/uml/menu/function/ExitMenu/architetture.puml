@@ -1,1 +1,22 @@
 
+@startuml gestioneuscita
+
+class Client {
+
+}
+
+class MenuFacade {
+    - gestioneUscita: GestioneUscita
+    + MenuFacade()
+    + esciDalGioco(conferma: boolean): void
+}
+
+class GestioneUscita {
+    + richiediUscita(conferma: boolean): void
+    - chiudiGioco(): void
+}
+
+Client ..> MenuFacade
+MenuFacade --> GestioneUscita
+
+@enduml
