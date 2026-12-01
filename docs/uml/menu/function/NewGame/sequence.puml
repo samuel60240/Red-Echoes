@@ -1,0 +1,51 @@
+@startuml
+actor Utente
+participant NewGameButton
+participant GameFacade
+participant DataManager
+participant GameMap
+participant Player
+participant ItemCreator
+participant GameState
+
+Utente -> NewGameButton : click
+NewGameButton -> GameFacade : newGame()
+
+' --- controllo slot libero ---
+GameFacade -> DataManager : getInstance()
+DataManager --> GameFacade : instance
+
+loop slot = 0..3
+  GameFacade -> DataManager : isSlotEmpty(slot)
+  DataManager --> GameFacade : boolean
+end
+
+alt nessuno slot libero
+  GameFacade --> NewGameButton : false
+else slot libero trovato
+
+  ' --- creazione mappa e player ---
+  GameFacade -> GameMap ** : new GameMap()
+  GameFacade -> GameMap : getSpawnPoint()
+  GameMap --> GameFacade : spawn
+  GameFacade -> Player ** : new Player(spawn)
+
+  ' --- creazione item (Factory Method) ---
+  loop per ogni item
+    GameFacade -> ItemCreator : createItem(position)
+    ItemCreator --> GameFacade : GameItem
+  end
+
+  ' --- stato e salvataggio ---
+  GameFacade -> GameState ** : new GameState(player, map, items)
+  GameFacade -> GameState : toJson()
+  GameState --> GameFacade : json
+
+  ' se createSave() resta senza parametri, modifica questa riga
+  GameFacade -> DataManager : createSave(json)
+  DataManager --> GameFacade
+
+  GameFacade --> NewGameButton : true
+end
+
+@enduml
