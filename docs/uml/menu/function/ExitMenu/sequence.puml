@@ -1,0 +1,31 @@
+
+@startuml exit_management_sequence
+
+actor Client
+participant "ExitButton" as Menu
+participant "MenuInterface" as Manager
+
+activate Client
+
+alt confirm == true
+    Client -> Menu : exitGame(confirm)
+    activate Menu
+
+    Menu -> Manager : requestExit(confirm)
+    activate Manager
+
+    Manager -> Manager : closeGame()
+    Manager --> Menu : closing game
+else confirm == false
+    Manager -> Manager : cancelExit()
+    Manager --> Menu : exit cancelled
+    
+    deactivate Manager
+
+    Menu --> Client
+    deactivate Menu
+end
+
+deactivate Client
+
+@enduml
