@@ -1,17 +1,1 @@
- public class GestioneUscita {
 
-    public void richiediUscita(boolean conferma) {
-
-        if (conferma) {
-            chiudiGioco();
-        } else {
-            System.out.println("Uscita annullata");
-        }
-    }
-
-    private void chiudiGioco() {
-
-        System.out.println("Chiusura del gioco...");
-        System.exit(0);
-    }
-}
