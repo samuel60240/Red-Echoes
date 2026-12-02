@@ -1,0 +1,39 @@
+@startuml
+class LoadButton {
+  - facade : LoadGameFacade
+  - isClickable : boolean
+  --
+  + LoadButton(facade : LoadGameFacade)
+  + updateState() : void
+  + onClick() : void
+}
+
+class LoadGameFacade <<Facade>> {
+  - dataManager : DataManager
+  --
+  + LoadGameFacade()
+  + areOptionsClickable() : boolean
+  + continueGame() : void
+  + loadGame() : void
+}
+
+class DataManager <<Singleton>> {
+  - {static} instance : DataManager
+  - dati : JSON[4]
+  - currentSlot : int
+  --
+  - DataManager()
+  - listSaves() : void
+  - selectSlot(slot : int) : void
+  - getCurrentSlot() : int
+  + {static} getInstance() : DataManager
+  - deleteSave(slot : int) : void
+  + isSlotEmpty(slot : int) : boolean
+  + loadLastSave() : void
+  + createSave() : void
+}
+
+
+LoadButton --> "1" LoadGameFacade : uses
+LoadGameFacade --> "1" DataManager : uses
+@enduml
