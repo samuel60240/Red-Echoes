@@ -14,4 +14,15 @@ class DataManager <<Singleton>> {
   + loadLastSave() : void
   + createSave() : void
 }
+
+class LoadGameFacade <<Facade>> {
+  - dataManager : DataManager
+  --
+  + LoadGameFacade()
+  + areOptionsClickable() : boolean
+  + continueGame() : void
+  + loadGame() : void
+}
+
+LoadGameFacade --> "1" DataManager : uses
 @enduml
