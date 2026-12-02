@@ -1,32 +1,31 @@
 classDiagram
   direction LR
 
-  class Giocatore
+  class Player
 
   class GameController {
-    elaborazione dei comandi d'input
-    traduzione dei comanti nei movimenti rispetto all'ambiente
-    convalida delle modifice ambientali
-    }
+    Input command processing
+    Translation of commands into movements relative to the environment
+    Validation of environmental changes
+  }
 
   class GameModel {
-    aggiornamento dello stato del mondo
-    salvataggio progressi
+   World state update
+   Progress saving
 
   }
 
   class GameView {
-    Gestione dinamica dell'interfaccia
-    visione stato degli strumenti
-    distinzione delgi oggetti interagibili
+   Dynamic interface management
+   Tool status display
+    Distinction of interactable objects
     }
 
 
-  Giocatore -> GameController : input
-  GameController -> GameView : Modulo da visualizzare
-  GameController --> GameModel : richiesta di aggiornamento
-  GameView --> GameModel : richiesta di refresh
-  GameView --> GameController : Eventi dell'utente
-  GameView --> Giocatore : visualizza
-  GameModel --> GameView : Notifica della modifica
-
+  Player --> GameController : input
+  GameController --> GameView : Module to display
+  GameController --> GameModel : update request
+  GameView --> GameModel : refresh request
+  GameView --> GameController : user events
+  GameView --> Player : displays
+  GameModel --> GameView : change notification
