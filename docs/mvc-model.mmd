@@ -5,8 +5,8 @@ classDiagram
 
   class GameController {
     elaborazione dei comandi d'input
-    traduzione dei comanti nei movimenti rispetto all'ambiente
-    convalida delle modifice ambientali
+    traduzione dei comandi nei movimenti rispetto all'ambiente
+    convalida delle modifiche ambientali
     }
 
   class GameModel {
@@ -18,12 +18,12 @@ classDiagram
   class GameView {
     Gestione dinamica dell'interfaccia
     visione stato degli strumenti
-    distinzione delgi oggetti interagibili
+    distinzione degli oggetti interagibili
     }
 
 
-  Giocatore -> GameController : input
-  GameController -> GameView : Modulo da visualizzare
+  Giocatore --> GameController : input
+  GameController --> GameView : Modulo da visualizzare
   GameController --> GameModel : richiesta di aggiornamento
   GameView --> GameModel : richiesta di refresh
   GameView --> GameController : Eventi dell'utente
