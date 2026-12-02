@@ -5,18 +5,16 @@ class Client {
 
 }
 
-class MenuFacade {
-    - exitManager: ExitManager
-    + MenuFacade()
-    + exitGame(confirm: boolean): void
+class MainMenu {
+    + MenuMenu()
+    + exitButton(confirm: boolean): void
 }
 
 class ExitManager {
     + requestExit(confirm: boolean): void
-    - closeGame(): void
 }
 
-Client ..> MenuFacade
-MenuFacade --> ExitManager
+Client ..> MainMenu
+MainMenu --> ExitManager
 
 @enduml
