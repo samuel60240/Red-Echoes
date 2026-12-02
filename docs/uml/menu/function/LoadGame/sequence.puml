@@ -1,0 +1,54 @@
+@startuml
+actor Giocatore
+participant "Main / Game" as Game
+participant "facade : LoadGameFacade" as Facade
+participant "DataManager" as DM
+participant "LoadButton" as Btn
+
+== Controllo iniziale (prima del Menu) ==
+Game -> Facade : new LoadGameFacade()
+activate Facade
+Facade -> DM : getInstance()
+activate DM
+DM --> Facade : instance
+deactivate DM
+Facade --> Game
+deactivate Facade
+
+Game -> Facade : areOptionsClickable()
+activate Facade
+loop per slot da 0 a 3 (finché non ne trova uno pieno)
+    Facade -> DM : isSlotEmpty(slot)
+    activate DM
+    DM --> Facade : boolean
+    deactivate DM
+end
+Facade --> Game : isClickable (boolean)
+deactivate Facade
+
+== Configurazione Bottone ==
+Game -> Btn : setEnabled(isClickable)
+activate Btn
+Btn --> Giocatore : mostra bottone (attivo o trasparente)
+
+== Simulazione click "Carica Partita" ==
+opt isClickable == true
+    Giocatore -> Btn : onClick()
+    Btn -> Facade : loadGame()
+    activate Facade
+    Facade -> DM : listSaves()
+    activate DM
+
+    alt Sceglie uno slot
+        DM -> DM : selectSlot(slot)
+    else Elimina uno slot
+        DM -> DM : deleteSave(slot)
+    end
+
+    DM --> Facade
+    deactivate DM
+    Facade --> Btn
+    deactivate Facade
+end
+deactivate Btn
+@enduml
