@@ -1,0 +1,38 @@
+@startuml
+class ContinueButton {
+  - facade : LoadGameFacade
+  - isClickable : boolean
+  --
+  + ContinueButton(facade : LoadGameFacade)
+  + updateState() : void
+  + onClick() : void
+}
+
+class LoadGameFacade <<Facade>> {
+  - dataManager : DataManager
+  --
+  + LoadGameFacade()
+  + areOptionsClickable() : boolean
+  + continueGame() : void
+  + loadGame() : void
+}
+
+class DataManager <<Singleton>> {
+  - {static} instance : DataManager
+  - data : JSON[4]
+  - currentSlot : int
+  --
+  - DataManager()
+  + listSaves() : void
+  - selectSlot(slot : int) : void
+  - getCurrentSlot() : int
+  + {static} getInstance() : DataManager
+  - deleteSave(slot : int) : void
+  + isSlotEmpty(slot : int) : boolean
+  + loadLastSave() : void
+  + createSave() : void
+}
+
+ContinueButton --> "1" LoadGameFacade : uses
+LoadGameFacade --> "1" DataManager : uses
+@enduml
