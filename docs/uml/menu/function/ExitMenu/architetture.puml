@@ -1,0 +1,20 @@
+
+@startuml exit_management
+
+class Client {
+
+}
+
+class MainMenu {
+    + MenuMenu()
+    + exitButton(confirm: boolean): void
+}
+
+class ExitManager {
+    + requestExit(confirm: boolean): void
+}
+
+Client ..> MainMenu
+MainMenu --> ExitManager
+
+@enduml
