@@ -1,0 +1,91 @@
+@startuml
+ title Red Echoes - Diagramma di sequenza del menu principale
+ actor Utente
+ participant "Main" as Main
+ boundary "menu: Menu" as Menu
+ control "facade: MenuFacade" as Facade
+ participant "newGame: NewGameCommand" as New
+ participant "loadGame: LoadGameCommand" as Load
+ participant "continueGame: ContinueGameCommand" as Continue
+ participant "options: OptionCommand" as Options
+ participant "exit: ExitCommand" as Exit
+ participant "Sottosistemi esistenti" as Existing <<external>>
+
+ Main -> Menu : Menu()
+ Menu -> Facade : MenuFacade(this)
+ Facade --> Menu
+ Menu --> Main
+ Main -> Menu : showMenu()
+ Menu --> Main
+
+ note over New, Exit
+   Tutti i comandi implementano Command.
+ end note
+
+ alt Nuova partita
+   Utente -> Menu : Nuova partita
+   Menu -> Facade : NewGameButton()
+   activate Facade
+   Facade -> New : execute()
+   activate New
+   New -> Existing : Avvio nuova partita
+   Existing --> New : ritorno (se previsto)
+   New --> Facade
+   deactivate New
+   Facade --> Menu
+   deactivate Facade
+ else Carica partita
+   Utente -> Menu : Carica partita
+   Menu -> Facade : LoadGameButton()
+   activate Facade
+   Facade -> Load : execute()
+   activate Load
+   Load -> Existing : Caricamento partita
+   Existing --> Load : ritorno (se previsto)
+   Load --> Facade
+   deactivate Load
+   Facade --> Menu
+   deactivate Facade
+ else Continua partita
+   Utente -> Menu : Continua partita
+   Menu -> Facade : ContinueGameButton()
+   activate Facade
+   Facade -> Continue : execute()
+   activate Continue
+   Continue -> Existing : Ripresa partita
+   Existing --> Continue : ritorno (se previsto)
+   Continue --> Facade
+   deactivate Continue
+   Facade --> Menu
+   deactivate Facade
+ else Opzioni
+   Utente -> Menu : Opzioni
+   Menu -> Facade : OptionButton()
+   activate Facade
+   Facade -> Options : execute()
+   activate Options
+   Options -> Existing : Gestione impostazioni
+   Existing --> Options : ritorno (se previsto)
+   Options --> Facade
+   deactivate Options
+   Facade --> Menu
+   deactivate Facade
+ else Esci dal gioco o chiusura finestra
+   Utente -> Menu : Esci dal gioco o chiusura finestra
+   Menu -> Facade : ExitButton()
+   activate Facade
+   Facade -> Exit : execute()
+   activate Exit
+   Exit -> Existing : Chiusura gioco
+   Existing --> Exit : ritorno (se previsto)
+   Exit --> Facade
+   deactivate Exit
+   Facade --> Menu
+   deactivate Facade
+ end
+ note over Existing
+   Operazioni concettuali: API e comportamento interno
+   dei sottosistemi gia progettati non specificati.
+   In caso di terminazione del processo, non vi e ritorno.
+ end note
+@enduml
