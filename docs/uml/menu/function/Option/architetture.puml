@@ -1,0 +1,86 @@
+@startuml option_menu
+hide empty members
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 50
+
+title Interfaccia del menu Opzioni (generata dal modello delle impostazioni)
+
+class OptionButton {
+  - facade : OptionsFacade
+  --
+  + OptionButton(facade : OptionsFacade)
+  + onClick() : void
+}
+
+class OptionsMenu {
+  - facade : OptionsFacade
+  - widgets : List<Widget>
+  --
+  + show() : void
+  + close() : void
+  + onApplyClick() : void
+  + onCancelClick() : void
+  + onResetClick() : void
+  + showRestartNotice() : void
+}
+
+class OptionsFacade <<Facade>> <<Caretaker>> {
+  - dataManager : OptionDataManager
+  - registry : SettingsRegistry
+  - snapshot : SettingsMemento
+  --
+  + OptionsFacade(dataManager : OptionDataManager)
+  + <T> changeSetting(s : Setting<T>, value : T) : boolean
+  + hasPendingChanges() : boolean
+  + apply() : boolean
+  + cancel() : void
+  + resetToDefaults() : void
+}
+
+class OptionDataManager <<Singleton>> {
+  - registry : SettingsRegistry
+  + {static} getInstance() : OptionDataManager
+  + save() : boolean
+  + load() : void
+}
+class SaveFileManager<<Singleton>> {
+  - saveFile : File
+  + read() : JsonFile
+  + write(JsonFile) : boolean
+}
+
+class Setting <T> {
+  - key : String
+  - defaultValue: T
+  - value: T
+  ---
+  + set(T newValue) : boolean
+  + get() : T
+  +resetToDefault() : void
+}
+
+class SettingsRegistry <<Originator>> {
+  - settings : Map<String, Setting<?>>
+  ---
+  + createMemento() : SettingsMemento
+  + restore(m : SettingsMemento) : void
+  + applyChanges(since : SettingsMemento) : List<Setting<?>>
+  + resetToDefaults() : void
+}
+class SettingsMemento <<Memento>>
+
+' ===== Relazioni =====
+OptionButton -right-> OptionsFacade : openOptions()
+OptionButton ..> OptionsMenu : show()
+OptionsMenu --> OptionsFacade
+
+
+OptionsFacade --> OptionDataManager : uses
+OptionsFacade o-- SettingsMemento : snapshot
+OptionDataManager *-- SettingsRegistry
+OptionDataManager --> SaveFileManager
+OptionDataManager <-- SomeGameSystem: getASetting()
+SettingsRegistry ..> SettingsMemento : <<create>>
+SettingsRegistry --> Setting
+@enduml
