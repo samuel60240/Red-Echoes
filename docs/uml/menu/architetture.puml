@@ -1,0 +1,51 @@
+@startuml
+
+skinparam classAttributeIconSize 0
+
+class Main {
+    + {static} main(args: String[]): void
+}
+
+    class Menu {
+        - facade: MenuFacade
+        + Menu()
+        + showMenu(): void
+    }
+
+
+    class MenuFacade <<Facade>> {
+        + NewGameButton(): void
+        + LoadGameButton(): void
+        + ContinueGameButton(): void
+        + OptionButton(): void
+        + ExitButton(): void
+    }
+
+    interface Command {
+        + execute(): void
+    }
+
+    class NewGameCommand
+    class LoadGameCommand
+    class ContinueGameCommand
+    class OptionCommand
+    class ExitCommand
+
+    Command <|.. NewGameCommand
+    Command <|.. LoadGameCommand
+    Command <|.. ContinueGameCommand
+    Command <|.. OptionCommand
+    Command <|.. ExitCommand
+
+
+Main ..> Menu : crea
+Menu --> MenuFacade
+MenuFacade --> "5" Command : invoca
+
+NewGameCommand ..> "Sottosistemi esistenti"
+LoadGameCommand ..> "Sottosistemi esistenti"
+ContinueGameCommand ..> "Sottosistemi esistenti"
+OptionCommand ..> "Sottosistemi esistenti"
+ExitCommand ..> "Sottosistemi esistenti"
+
+@enduml
