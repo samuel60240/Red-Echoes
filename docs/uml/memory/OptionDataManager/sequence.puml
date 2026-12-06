@@ -2,40 +2,58 @@
 participant "gioco : SomeGameSystem" as Game
 participant "OptionDataManager" as ODM
 participant "Gson" as Gson <<Library>>
-participant "SaveFileManager" as File
+participant "SaveFileManager" as FileManager
 participant "SettingsRegistry" as Reg
-participant "SettingsMemento" as Memento <<Memento>>
 
-== Avvio ==
+== Avvio del Game ==
 Game -> ODM : getInstance()
 activate ODM
-ODM --> Game : instance
+ODM -> ODM : load()
+ODM -> Reg : resetToDefaults()
+activate Reg
+Reg --> ODM
+deactivate Reg
+ODM -> Gson : toJson(settings)
+activate Gson
+Gson --> ODM : String
+deactivate Gson
+ODM -> FileManager : write(json: String)
+activate FileManager
+FileManager --> ODM
+deactivate FileManager
+alt write() ha restituito false
+  ODM --> Game : false   
+note right : il menu mostra un errore;\nle impostazioni in memoria restano invariate
+else write() ha restituito true
+  ODM --> Game : true
+end
 deactivate ODM
 
 == Caricamento (load) ==
 Game -> ODM : load()
 activate ODM
-ODM -> File : read()
-activate File
-File --> ODM : String
-deactivate File
+ODM -> FileManager : read()
+activate FileManager
+FileManager --> ODM : String
+deactivate FileManager
 
 alt testo letto
-  ODM -> Gson : fromJson(testo, SettingsMemento)
+  ODM -> Gson : fromJson(testo, SettingsRegistry)
   activate Gson
   alt JSON valido
-    Gson --> ODM : SettingsMemento
-    ODM -> Reg : restore(memento)
+    Gson -> Reg : new::StringRegistry
     activate Reg
-    Reg --> ODM
+    Reg --> Gson
     deactivate Reg
-    note right : restore() applica solo le chiavi presenti;\nle chiavi mancanti o non valide restano al default
-  else JSON non valido
+    Gson --> ODM : settings: SettingsRegistry
+    ODM -> ODM : save(settings)
+   else JSON non valido
     Gson --> ODM : JsonSyntaxException
     ODM -> Reg : resetToDefaults()
+    Reg --> ODM
   end
   deactivate Gson
-else file assente o non leggibile
+else fileManager assente o non leggibile
   ODM -> Reg : resetToDefaults()
   activate Reg
   Reg --> ODM
@@ -55,24 +73,24 @@ ODM -> Gson : toJson(memento)
 activate Gson
 Gson --> ODM : String
 deactivate Gson
-ODM -> File : write(String)
-activate File
+ODM -> FileManager : write(String)
+activate FileManager
 alt cartella non esiste e non si può creare\no non c'è permesso di scrittura
-  File -> File : createDirectories / writeString fallisce
-  File --> ODM : false
-  note right : nessun file viene toccato
-else scrittura del file .tmp riuscita
-  File -> File : scrive saveFile.tmp
-  alt rinomina fallita (es. file aperto da un altro programma\no disco pieno)
-    File -> File : elimina saveFile.tmp
-    File --> ODM : false
-    note right : il file settings.json precedente resta intatto
+  FileManager -> FileManager : createDirectories / writeString fallisce
+  FileManager --> ODM : false
+  note right : nessun fileManager viene toccato
+else scrittura del fileManager .tmp riuscita
+  FileManager -> FileManager : scrive saveFileManager.tmp
+  alt rinomina fallita (es. fileManager aperto da un altro programma\no disco pieno)
+    FileManager -> FileManager : elimina saveFileManager.tmp
+    FileManager --> ODM : false
+    note right : il fileManager settings.json precedente resta intatto
   else rinomina riuscita
-    File -> File : rinomina saveFile.tmp in saveFile
-    File --> ODM : true
+    FileManager -> FileManager : rinomina saveFileManager.tmp in saveFileManager
+    FileManager --> ODM : true
   end
 end
-deactivate File
+deactivate FileManager
 alt write() ha restituito false
   ODM --> Game : false
   note right : il menu mostra un errore;\nle impostazioni in memoria restano invariate

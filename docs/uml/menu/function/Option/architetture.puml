@@ -27,7 +27,6 @@ class OptionsMenu {
 
 class OptionsFacade <<Facade>> <<Caretaker>> {
   - dataManager : OptionDataManager
-  - registry : SettingsRegistry
   - snapshot : SettingsMemento
   --
   + OptionsFacade(dataManager : OptionDataManager)
@@ -39,15 +38,21 @@ class OptionsFacade <<Facade>> <<Caretaker>> {
 }
 
 class OptionDataManager <<Singleton>> {
+  - gson : Gson
   - registry : SettingsRegistry
+  ---
   + {static} getInstance() : OptionDataManager
-  + save() : boolean
+  + save(SettingsRegistry) : boolean
   + load() : void
 }
-class SaveFileManager<<Singleton>> {
-  - saveFile : File
-  + read() : JsonFile
-  + write(JsonFile) : boolean
+class SaveFileManager {
+  - saveFile : Path
+  - tempFile : Path
+  --
+  + read() : String
+  + write(content : String) : boolean
+}
+class Gson <<Library>> {
 }
 
 class Setting <T> {
@@ -80,7 +85,8 @@ OptionsFacade --> OptionDataManager : uses
 OptionsFacade o-- SettingsMemento : snapshot
 OptionDataManager *-- SettingsRegistry
 OptionDataManager --> SaveFileManager
-OptionDataManager <-- SomeGameSystem: getASetting()
+OptionDataManager <-left- SomeGameSystem: getASetting()
+OptionDataManager --> Gson
 SettingsRegistry ..> SettingsMemento : <<create>>
 SettingsRegistry --> Setting
 @enduml

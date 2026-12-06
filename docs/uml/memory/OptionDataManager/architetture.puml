@@ -12,7 +12,7 @@ class OptionDataManager <<Singleton>> {
   - registry : SettingsRegistry
   ---
   + {static} getInstance() : OptionDataManager
-  + save() : boolean
+  + save(SettingsRegistry) : boolean
   + load() : void
 }
 class SaveFileManager<<Singleton>> {
@@ -41,7 +41,6 @@ class SettingsRegistry <<Originator>> {
   + applyChanges(since : SettingsMemento) : List<Setting<?>>
   + resetToDefaults() : void
 }
-class SettingsMemento <<Memento>>
 
 class "Gson" as Gson <<Library>> {
   + toJson(src : Object) : String
@@ -54,6 +53,5 @@ class "Gson" as Gson <<Library>> {
 OptionDataManager *-- SettingsRegistry
 OptionDataManager --> SaveFileManager
 OptionDataManager --> Gson
-SettingsRegistry ..> SettingsMemento : <<create>>
 SettingsRegistry --> Setting
 @enduml
