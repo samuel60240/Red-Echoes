@@ -9,22 +9,28 @@ repositories{
 def jmeVersion = '3.8.1-stable'
 
 dependencies {
+  // jMonkeyEngine
   implementation "org.jmonkeyengine:jme3-core:$jmeVersion"
   implementation "org.jmonkeyengine:jme3-desktop:$jmeVersion"
   implementation "org.jmonkeyengine:jme3-lwjgl3:$jmeVersion"
 
-  implementation "com.simsilica:lemur:1.16.0"
-  implementation "com.simsilica:lemur-proto:1.13.0"
-  runtimeOnly "org.apache.groovy:groovy-jsr223:4.0.28" // serve per BaseStyles.loadGlassStyle()
+  // Lemur (GUI)
+  implementation 'com.simsilica:lemur:1.16.0'
+  implementation 'com.simsilica:lemur-proto:1.13.0'
+
+  // Groovy: serve solo se usi gli stili di Lemur
+  implementation 'org.apache.groovy:groovy-jsr223:5.1.4'
 }
 
 application {
-  mainClass = 'com.redechoes.LemurMenu'
+  mainClass = 'com.redechoes.menu1.Main'
 }
+
+tasks.named('run') { classpath = sourceSets.test.runtimeClasspath }
 
 tasks.register('runMenu', JavaExec) {
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'com.redechoes.menu1.Menu'
+  mainClass = 'com.redechoes.menu1.Main'
 }
 
 java {
