@@ -1,0 +1,83 @@
+@startuml option_menu_sequence_gson
+participant "gioco : SomeGameSystem" as Game
+participant "OptionDataManager" as ODM
+participant "Gson" as Gson <<Library>>
+participant "SaveFileManager" as File
+participant "SettingsRegistry" as Reg
+participant "SettingsMemento" as Memento <<Memento>>
+
+== Avvio ==
+Game -> ODM : getInstance()
+activate ODM
+ODM --> Game : instance
+deactivate ODM
+
+== Caricamento (load) ==
+Game -> ODM : load()
+activate ODM
+ODM -> File : read()
+activate File
+File --> ODM : String
+deactivate File
+
+alt testo letto
+  ODM -> Gson : fromJson(testo, SettingsMemento)
+  activate Gson
+  alt JSON valido
+    Gson --> ODM : SettingsMemento
+    ODM -> Reg : restore(memento)
+    activate Reg
+    Reg --> ODM
+    deactivate Reg
+    note right : restore() applica solo le chiavi presenti;\nle chiavi mancanti o non valide restano al default
+  else JSON non valido
+    Gson --> ODM : JsonSyntaxException
+    ODM -> Reg : resetToDefaults()
+  end
+  deactivate Gson
+else file assente o non leggibile
+  ODM -> Reg : resetToDefaults()
+  activate Reg
+  Reg --> ODM
+  deactivate Reg
+end
+ODM --> Game
+deactivate ODM
+
+== Salvataggio (save) ==
+Game -> ODM : save()
+activate ODM
+ODM -> Reg : createMemento()
+activate Reg
+Reg --> ODM : memento : SettingsMemento
+deactivate Reg
+ODM -> Gson : toJson(memento)
+activate Gson
+Gson --> ODM : String
+deactivate Gson
+ODM -> File : write(String)
+activate File
+alt cartella non esiste e non si può creare\no non c'è permesso di scrittura
+  File -> File : createDirectories / writeString fallisce
+  File --> ODM : false
+  note right : nessun file viene toccato
+else scrittura del file .tmp riuscita
+  File -> File : scrive saveFile.tmp
+  alt rinomina fallita (es. file aperto da un altro programma\no disco pieno)
+    File -> File : elimina saveFile.tmp
+    File --> ODM : false
+    note right : il file settings.json precedente resta intatto
+  else rinomina riuscita
+    File -> File : rinomina saveFile.tmp in saveFile
+    File --> ODM : true
+  end
+end
+deactivate File
+alt write() ha restituito false
+  ODM --> Game : false
+  note right : il menu mostra un errore;\nle impostazioni in memoria restano invariate
+else write() ha restituito true
+  ODM --> Game : true
+end
+deactivate ODM
+@enduml
