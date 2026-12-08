@@ -21,6 +21,12 @@ dependencies {
   // Groovy: serve solo se usi gli stili di Lemur
   implementation 'org.apache.groovy:groovy-jsr223:5.1.4'
 
+  // lombok: code sugar
+  compileOnly("org.projectlombok:lombok:1.18.48")
+  annotationProcessor("org.projectlombok:lombok:1.18.48")
+
+  testCompileOnly("org.projectlombok:lombok:1.18.48")
+  testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
   testImplementation 'org.junit.jupiter:junit-jupiter:5.11.+'
   testImplementation 'org.mockito:mockito-junit-jupiter:5.+'
   test { useJUnitPlatform() }
