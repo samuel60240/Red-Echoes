@@ -8,8 +8,9 @@ import java.util.function.Predicate;
 public class Setting<T> {
     @Getter
     private final String key;
+    @Getter
     private T value;
-    private final T DEFAULT;
+    private final T defaultValue;
     Predicate<T> condition;
 
     public Setting(String key, T value, Predicate<T> condition) {
@@ -18,7 +19,7 @@ public class Setting<T> {
         this.key = key;
         this.condition = condition;
         this.value = value;
-        this.DEFAULT = value;
+        this.defaultValue = value;
     }
 
     public T get(){
@@ -34,6 +35,6 @@ public class Setting<T> {
     }
 
     public void resetToDefault() {
-        this.value = this.DEFAULT;
+        this.value = this.defaultValue;
     }
 }
