@@ -3,23 +3,68 @@ package com.redechoes.options;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class SettingTest<T> {
     private static final int DEFAULT = 50;
+    private static final String KEY = "volume";
 
     private Setting<Integer> setting;
 
     @BeforeEach
     void setUp() {
-        setting = new Setting<>("volume", DEFAULT);
+        setting = new Setting<>(KEY, DEFAULT, v -> v >= 0 && v <= 100);
     }
 
     @Test
     void get_afterCreation_returnsDefaultValue() {
-        setting = new Setting<>("volume", 50);
         assertEquals(50, setting.get());
     }
 
+    @Test
+    void afterCreation_returnsKey() {
+        assertEquals(KEY, setting.getKey());
+    }
 
+    @Test
+    void set_validValue_returnsTrueAndStoresValue() {
+        assertTrue(setting.set(75));
+        assertEquals(75, setting.get());
+    }
+
+    @Test
+    void set_invalidValue_returnsFalseAndKeepsPreviousValue() {
+        setting.set(75);
+        assertFalse(setting.set(1000));
+        assertEquals(75, setting.get());
+    }
+
+    @Test
+    void set_invalidValueOnFreshSetting_keepsDefault() {
+        assertFalse(setting.set(-1));
+        assertEquals(DEFAULT, setting.get());
+    }
+
+    @Test
+    void resetToDefault_afterChange_restoresDefaultValue() {
+        setting.set(10);
+        setting.resetToDefault();
+        assertEquals(DEFAULT, setting.get());
+    }
+
+    @Test
+    void resetToDefault_whenAlreadyDefault_doesNothingBad() {
+        setting.resetToDefault();
+
+        assertEquals(DEFAULT, setting.get());
+    }
+
+    @Test
+    void set_afterReset_worksAgain() {
+        setting.set(10);
+        setting.resetToDefault();
+
+        assertTrue(setting.set(20));
+        assertEquals(20, setting.get());
+    }
 }
