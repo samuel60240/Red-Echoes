@@ -30,8 +30,9 @@ dependencies {
   testImplementation 'org.junit.jupiter:junit-jupiter:5.11.+'
   testImplementation 'org.mockito:mockito-junit-jupiter:5.+'
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-  test { useJUnitPlatform() }
 }
+
+test { useJUnitPlatform() }
 
 application {
   mainClass = 'com.redechoes.menu1.Main'

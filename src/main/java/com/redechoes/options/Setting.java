@@ -3,6 +3,7 @@ package com.redechoes.options;
 
 import lombok.Getter;
 
+import java.util.Objects;
 import java.util.function.Predicate;
 
 public class Setting<T> {
@@ -13,10 +14,11 @@ public class Setting<T> {
     Predicate<T> condition;
 
     public Setting(String key, T value, Predicate<T> condition) {
+        if(!condition.test(value)) throw new IllegalArgumentException();
         this.key = key;
+        this.condition = condition;
         this.value = value;
         this.DEFAULT = value;
-        this.condition = condition;
     }
 
     public T get(){

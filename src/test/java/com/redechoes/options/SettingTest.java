@@ -27,6 +27,12 @@ public class SettingTest<T> {
     }
 
     @Test
+    void constructor_invalidDefaultValue_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Setting<>(KEY, -1, v -> v >= 0 && v <= 100));
+    }
+
+    @Test
     void set_validValue_returnsTrueAndStoresValue() {
         assertTrue(setting.set(75));
         assertEquals(75, setting.get());
