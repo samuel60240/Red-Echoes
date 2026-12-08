@@ -11,19 +11,15 @@ public class Setting<T> {
     @Getter
     private T value;
     private final T defaultValue;
-    Predicate<T> condition;
+    private final Predicate<T> condition;
 
     public Setting(String key, T value, Predicate<T> condition) {
         Objects.requireNonNull(condition);
-        if(!condition.test(value)) throw new IllegalArgumentException();
+        if(!condition.test(value)) throw new IllegalArgumentException("Invalid default value " + value + " for setting '" + key + "'");
         this.key = key;
         this.condition = condition;
         this.value = value;
         this.defaultValue = value;
-    }
-
-    public T get(){
-        return this.value;
     }
 
     public boolean set(T value){

@@ -57,7 +57,6 @@ class Gson <<Library>> {
 
 class Setting <T> {
   - condition : Predicate<T>
-  - defaultValue : T
   - key : String
   - defaultValue: T
   - value: T
@@ -65,7 +64,7 @@ class Setting <T> {
   + set(T newValue) : boolean
   + getValue() : T
   + getKey() : String
-  +resetToDefault() : void
+  + resetToDefault() : void
 }
 
 class SettingsRegistry <<Originator>> {
