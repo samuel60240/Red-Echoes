@@ -2,6 +2,8 @@ package com.redechoes.options;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 public class SettingTest<T> {
     private static final int DEFAULT = 50;
 
