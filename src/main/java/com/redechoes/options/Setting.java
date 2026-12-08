@@ -1,6 +1,5 @@
 package com.redechoes.options;
 
-
 import lombok.Getter;
 
 import java.util.Objects;
@@ -14,6 +13,7 @@ public class Setting<T> {
     Predicate<T> condition;
 
     public Setting(String key, T value, Predicate<T> condition) {
+        Objects.requireNonNull(condition);
         if(!condition.test(value)) throw new IllegalArgumentException();
         this.key = key;
         this.condition = condition;

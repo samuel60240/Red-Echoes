@@ -33,6 +33,12 @@ public class SettingTest<T> {
     }
 
     @Test
+    void constructor_nullCondition_throwsNullPointerException() {
+        assertThrows(NullPointerException.class,
+                () -> new Setting<>(KEY, DEFAULT, null));
+    }
+
+    @Test
     void set_validValue_returnsTrueAndStoresValue() {
         assertTrue(setting.set(75));
         assertEquals(75, setting.get());
