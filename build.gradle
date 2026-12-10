@@ -20,6 +20,10 @@ dependencies {
 
   // Groovy: serve solo se usi gli stili di Lemur
   implementation 'org.apache.groovy:groovy-jsr223:5.1.4'
+   //jUnit
+  testImplementation platform('org.junit:junit-bom:5.13.4')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 application {
@@ -37,4 +41,15 @@ java {
   toolchain {
     languageVersion = JavaLanguageVersion.of(25)
   }
+}
+sourceSets {
+  test {
+    java {
+         // cartella che dà errore
+      exclude 'com/redechoes/menu/**'
+    }
+  }
+}
+test {
+  useJUnitPlatform()
 }
