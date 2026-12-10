@@ -1,6 +1,6 @@
 @startuml option_menu_sequence
-actor Giocatore
-participant "gioco : SomeGameSystem" as Game
+participant Game
+participant "SettingsObserver" as Obs
 participant OptionButton
 participant OptionsMenu
 participant OptionsFacade
@@ -11,11 +11,18 @@ participant "setting : Setting<T>" as Setting
 participant SettingsMemento
 
 == Avvio del Game ==
+Game -> Reg : subscribe(SettingsObserver)
+activate Reg
+deactivate Reg
 Game -> ODM : getInstance()
 activate ODM
 ODM -> ODM : load()
 ODM -> Reg : resetToDefaults()
 activate Reg
+Reg -> Obs : notifyObservers
+Obs -> Obs : update
+Obs -> Game : (changes)
+Obs --> Reg
 Reg --> ODM
 deactivate Reg
 ODM -> Gson : toJson(settings)
@@ -79,7 +86,14 @@ Giocatore -> OptionsMenu : onApplyClick()
 activate OptionsMenu
 OptionsMenu -> OptionsFacade : apply()
 activate OptionsFacade
-OptionsFacade -> ODM: apply()
+OptionsFacade -> Reg: applyChanges()
+activate Reg
+Reg -> Obs : notifyObservers
+Obs -> Obs : update
+Obs -> Game : (changes)
+Obs --> Reg
+Reg --> OptionsFacade
+deactivate Reg
 alt applicazione fallita (es. risoluzione non supportata)
   ODM --> OptionsFacade : errore
   OptionsFacade -> Reg : restore(snapshot)
@@ -146,11 +160,15 @@ Giocatore -> OptionsMenu : onResetClick()
 activate OptionsMenu
 OptionsMenu -> OptionsFacade : resetToDefaults()
 activate OptionsFacade
-OptionsFacade -> Reg : resetToDefaults()
+OptionsFacade -> Reg: resetToDefaults()
 activate Reg
 loop per ogni impostazione
   Reg -> Setting : resetToDefault()
 end
+Reg -> Obs : notifyObservers
+Obs -> Obs : update
+Obs -> Game : (changes)
+Obs --> Reg
 Reg --> OptionsFacade
 deactivate Reg
 OptionsFacade --> OptionsMenu
@@ -158,9 +176,4 @@ deactivate OptionsFacade
 OptionsMenu -> OptionsMenu : aggiorna i widget
 note right : i valori predefiniti restano "in attesa"\nfinché il giocatore non preme Applica
 deactivate OptionsMenu
-
-== Lettura di un valore dal Game ==
-Game -> ODM : getASetting()
-note right : il metodo non è ancora nel diagramma delle classi
-ODM --> Game : valore
 @enduml

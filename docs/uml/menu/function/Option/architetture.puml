@@ -55,7 +55,7 @@ class SaveFileManager {
 class Gson <<Library>> {
 }
 
-class Setting <T> {
+class Setting <T>{
   - condition : Predicate<T>
   - key : String
   - defaultValue: T
@@ -67,15 +67,25 @@ class Setting <T> {
   + resetToDefault() : void
 }
 
-class SettingsRegistry <<Originator>> {
+class SettingsRegistry <<Originator>> <<Subject>> {
+  - observers List<SettingsObserver>
   - settings : Map<String, Setting<?>>
   ---
   + createMemento() : SettingsMemento
   + restore(m : SettingsMemento) : void
   + applyChanges(since : SettingsMemento) : List<Setting<?>>
   + resetToDefaults() : void
+  + subscribe(SettingsObserver): void
+  + unsubscribe(SettingsObserver) : void
+  + notifyObservers(List<SettingsObserver>) : void
 }
 class SettingsMemento <<Memento>>
+
+interface SettingsObserver{
+  + update(List<Setting<?>> changed) : void
+}
+
+class SomeConcreteObserver {}
 
 ' ===== Relazioni =====
 OptionButton -right-> OptionsFacade : openOptions()
@@ -91,4 +101,7 @@ OptionDataManager <-left- SomeGameSystem: getASetting()
 OptionDataManager --> Gson
 SettingsRegistry ..> SettingsMemento : <<create>>
 SettingsRegistry --> Setting
+SettingsRegistry -o SettingsObserver
+SomeConcreteObserver <- SettingsRegistry
+SettingsObserver <|.. SomeConcreteObserver
 @enduml
