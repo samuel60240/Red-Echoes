@@ -7,10 +7,16 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import java.nio.file.Path;
 import org.junit.jupiter.api.io.TempDir;
 
+
 public class DataManagerTest {
+
+
+
+    @TempDir
+    Path saveDir;
+
 
     @BeforeEach
     void setUp() {

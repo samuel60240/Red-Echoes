@@ -110,7 +110,7 @@ public class DataManager {
         currentSave = id;
     }
 
-    int getCurrentSave() {
+    public int getCurrentSave() {
         return currentSave;
     }
 
@@ -118,13 +118,31 @@ public class DataManager {
         if (currentSave == -1) {
                 throw new IllegalStateException("No save selected");
             }
-            writeSave(currentSave);
+        writeSave(currentSave);
+    }
+    private void writeSave(int id) {
+        JsonObject data = new JsonObject();
+        data.addProperty("id", id);
+        data.addProperty("sequence", nextSequence);
+
+        Path file = saveDirectory.resolve("save_" + id + ".json");
+        if (!new SaveFileManager(file).write(gson.toJson(data))) {
+            throw new UncheckedIOException(new IOException("Cannot write " + file));
         }
+
+        saves.put(id, data);
+        nextSequence++;
+    }
 
     public void deleteSave(int id) {
         if(!exists(id)){
             throw new IllegalArgumentException("Save not found: " + id);
         }
+        Path file = saveDirectory.resolve("save_" + id + ".json");
+        if (!new SaveFileManager(file).delete() && Files.exists(file)) {
+            throw new UncheckedIOException(new IOException("Cannot delete " + file));
+        }
+
 
         saves.remove(id);
         if(currentSave==id) currentSave= -1;
