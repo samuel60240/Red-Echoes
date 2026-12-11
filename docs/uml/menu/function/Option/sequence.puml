@@ -1,0 +1,166 @@
+@startuml option_menu_sequence
+actor Giocatore
+participant "gioco : SomeGameSystem" as Game
+participant OptionButton
+participant OptionsMenu
+participant OptionsFacade
+participant "OptionDataManager" as ODM
+participant SaveFileManager
+participant "SettingsRegistry" as Reg
+participant "setting : Setting<T>" as Setting
+participant SettingsMemento
+
+== Avvio del Game ==
+Game -> ODM : getInstance()
+activate ODM
+ODM -> ODM : load()
+ODM -> Reg : resetToDefaults()
+activate Reg
+Reg --> ODM
+deactivate Reg
+ODM -> Gson : toJson(settings)
+activate Gson
+Gson --> ODM : String
+deactivate Gson
+ODM -> SaveFileManager : write(json: String)
+activate SaveFileManager
+SaveFileManager --> ODM
+deactivate SaveFileManager
+alt write() ha restituito false
+  ODM --> Game : false   
+note right : il menu mostra un errore;\nle impostazioni in memoria restano invariate
+  Game --> Giocatore : ERRORE
+else write() ha restituito true
+  ODM --> Game : true
+end
+deactivate ODM
+
+== Apertura del menu ==
+Giocatore -> OptionButton : click
+activate OptionButton
+OptionButton -> OptionsFacade : openOptions()
+activate OptionsFacade
+OptionsFacade -> Reg : createMemento()
+Reg-> SettingsMemento : new::SettingsMemento
+activate SettingsMemento
+SettingsMemento --> Reg
+deactivate SettingsMemento
+Reg --> OptionsFacade : SettingsMemento
+note right : lo snapshot salvato\nper Annulla
+OptionsFacade --> OptionButton
+deactivate OptionsFacade
+OptionButton -> OptionsMenu : show()
+activate OptionsMenu
+loop per ogni impostazione
+  OptionsMenu -> OptionsMenu : crea il widget
+end
+OptionsMenu --> Giocatore : mostra le schede
+deactivate OptionsMenu
+deactivate OptionButton
+
+== Modifica di un valore (non ancora applicata) ==
+Giocatore -> OptionsMenu : cambia valore nel widget
+activate OptionsMenu
+OptionsMenu -> OptionsFacade : changeSetting(setting, value)
+activate OptionsFacade
+OptionsFacade -> Setting : set(value)
+activate Setting
+Setting --> OptionsFacade : boolean
+deactivate Setting
+OptionsFacade --> OptionsMenu : boolean
+opt valore rifiutato
+  OptionsMenu -> OptionsMenu : aggiorna il widget
+end
+deactivate OptionsFacade
+deactivate OptionsMenu
+
+== Applica ==
+Giocatore -> OptionsMenu : onApplyClick()
+activate OptionsMenu
+OptionsMenu -> OptionsFacade : apply()
+activate OptionsFacade
+OptionsFacade -> ODM: apply()
+alt applicazione fallita (es. risoluzione non supportata)
+  ODM --> OptionsFacade : errore
+  OptionsFacade -> Reg : restore(snapshot)
+  deactivate ODM
+  OptionsFacade --> OptionsMenu : errore di applicazione
+  OptionsMenu -> OptionsMenu : mostra l'errore, il menu resta aperto
+else applicazione riuscita
+  activate ODM
+  ODM -> Gson : toJson(settings)
+  activate Gson
+  Gson --> ODM : json : String
+  deactivate Gson
+  ODM -> SaveFileManager : write(json: String)
+  activate SaveFileManager
+  SaveFileManager --> ODM
+  deactivate SaveFileManager
+
+  deactivate ODM
+alt scrittura su disco fallita
+  ODM --> OptionsFacade : false
+  OptionsFacade -> Reg : restore(snapshot)
+  activate Reg
+  Reg --> OptionsFacade
+  deactivate Reg
+  note right : i valori tornano a quelli precedenti;\nnessuna impostazione è stata modificata
+  OptionsFacade --> OptionsMenu : errore di salvataggio
+  OptionsMenu -> OptionsMenu : mostra l'errore, il menu resta aperto
+else scrittura riuscita
+  ODM --> OptionsFacade : true
+  OptionsFacade -> Reg : applyChanges(snapshot)
+  activate Reg
+  Reg --> OptionsFacade : List<Setting<?>>
+  deactivate Reg
+  OptionsFacade -> Reg : createMemento()
+  Reg --> OptionsFacade : nuovo SettingsMemento
+  note right : il nuovo snapshot\nsostituisce il precedente
+  OptionsFacade --> OptionsMenu : successo
+  opt almeno un'impostazione richiede il riavvio
+      OptionsMenu -> OptionsMenu : showRestartNotice()
+  end
+  OptionsMenu -> OptionsMenu : close()
+  end
+end
+deactivate OptionsFacade
+deactivate OptionsMenu
+
+== Annulla ==
+Giocatore -> OptionsMenu : onCancelClick()
+activate OptionsMenu
+OptionsMenu -> OptionsFacade : cancel()
+activate OptionsFacade
+OptionsFacade -> Reg : restore(snapshot)
+activate Reg
+Reg --> OptionsFacade
+deactivate Reg
+note right : nessuna notifica:\nle modifiche non erano state applicate
+OptionsFacade --> OptionsMenu
+deactivate OptionsFacade
+OptionsMenu -> OptionsMenu : close()
+deactivate OptionsMenu
+
+== Ripristina predefiniti ==
+Giocatore -> OptionsMenu : onResetClick()
+activate OptionsMenu
+OptionsMenu -> OptionsFacade : resetToDefaults()
+activate OptionsFacade
+OptionsFacade -> Reg : resetToDefaults()
+activate Reg
+loop per ogni impostazione
+  Reg -> Setting : resetToDefault()
+end
+Reg --> OptionsFacade
+deactivate Reg
+OptionsFacade --> OptionsMenu
+deactivate OptionsFacade
+OptionsMenu -> OptionsMenu : aggiorna i widget
+note right : i valori predefiniti restano "in attesa"\nfinché il giocatore non preme Applica
+deactivate OptionsMenu
+
+== Lettura di un valore dal Game ==
+Game -> ODM : getASetting()
+note right : il metodo non è ancora nel diagramma delle classi
+ODM --> Game : valore
+@enduml

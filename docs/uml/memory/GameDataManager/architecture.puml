@@ -1,18 +1,70 @@
 @startuml
+hide empty members
+skinparam classAttributeIconSize 0
+
 class DataManager <<Singleton>> {
   - {static} instance : DataManager
-  - dati : JSON[4]
-  - currentSlot : int
+  - {static} saveDirectory : Path
+  - saves : Map<Integer, JsonObject>
+  - nextId : int
+  - currentSave : int = -1
   --
   - DataManager()
-  - listSaves() : void
-  - selectSlot(slot : int) : void
-  - getCurrentSlot() : int
   + {static} getInstance() : DataManager
-  - deleteSave(slot : int) : void
-  + isSlotEmpty(slot : int) : boolean
+  ~ {static} reset() : void
+  ~ {static} setSaveDirectory(dir : Path) : void
+  + listSaves() : List<Integer>
+  + getSaveCount() : int
+  + exists(id : int) : boolean
+  + createSave() : int
+  + selectSave(id : int) : void
+  ~ getCurrentSave() : int
+  + overwriteSave() : void
+  + deleteSave(id : int) : void
   + loadLastSave() : void
-  + createSave() : void
 }
+
+class SaveFileManager {
+  - saveFile : Path
+  - tempFile : Path
+  --
+  + SaveFileManager(saveFile : Path)
+  + read() : String
+  + write(content : String) : boolean
+  + delete() : boolean
+}
+
+class "Gson" as Gson <<Library>> {
+  + toJson(src : Object) : String
+  + fromJson(json : String, type : Type) : T
+  + toJsonTree(src : Object) : JsonElement
+}
+
+' ===== Relazioni =====
+
+DataManager --> "0..*" SaveFileManager : un file per salvataggio
+DataManager --> "1" Gson : gson\nserializza dati
+
+note right of DataManager
+  Nessun limite al numero di salvataggi.
+  Ogni salvataggio ha un id intero >= 0, assegnato
+  in ordine crescente e mai riutilizzato.
+  currentSave = -1: nessun salvataggio selezionato.
+  createSave() crea un nuovo salvataggio, lo seleziona
+  e ne restituisce l'id.
+  overwriteSave() sovrascrive il salvataggio selezionato.
+  setSaveDirectory(dir): cartella dei salvataggi;
+  nei test si passa la @TempDir.
+  reset() azzera l'istanza (solo per i test).
+end note
+
+note bottom of SaveFileManager
+  Ogni salvataggio è un file: dir/save_<id>.json.
+  write() scrive prima su tempFile e poi lo rinomina
+  su saveFile, così un arresto improvviso
+  non corrompe il salvataggio.
+  Non è un Singleton: OptionDataManager usa
+  un'istanza propria con un altro file.
+end note
 
 @enduml
