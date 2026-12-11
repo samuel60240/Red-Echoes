@@ -7,13 +7,11 @@ skinparam ranksep 50
 title Interfaccia del menu Opzioni (generata dal modello delle impostazioni)
 
 
-class OptionDataManager <<Singleton>> {
+class SettingsStorage {
   - gson : Gson
-  - registry : SettingsRegistry
   ---
-  + {static} getInstance() : OptionDataManager
   + save(SettingsRegistry) : boolean
-  + load() : void
+  + load(SettingsRegistry) : void
 }
 class SaveFileManager<<Singleton>> {
   - saveFile : Path
@@ -50,8 +48,8 @@ class "Gson" as Gson <<Library>> {
 
 ' ===== Relazioni =====
 
-OptionDataManager *-- SettingsRegistry
-OptionDataManager --> SaveFileManager
-OptionDataManager --> Gson
+SettingsStorage --> SaveFileManager
+SettingsStorage --> Gson
+SettingsStorage -> SettingsRegistry
 SettingsRegistry --> Setting
 @enduml

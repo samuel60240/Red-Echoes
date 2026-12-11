@@ -26,10 +26,11 @@ class OptionsMenu {
 }
 
 class OptionsFacade <<Facade>> <<Caretaker>> {
-  - dataManager : OptionDataManager
+  - dataManager : SettingsStorage
+  - registry : SettingsRegistry
   - snapshot : SettingsMemento
   --
-  + OptionsFacade(dataManager : OptionDataManager)
+  + OptionsFacade(dataManager : SettingsStorage)
   + <T> changeSetting(s : Setting<T>, value : T) : boolean
   + hasPendingChanges() : boolean
   + apply() : boolean
@@ -37,13 +38,11 @@ class OptionsFacade <<Facade>> <<Caretaker>> {
   + resetToDefaults() : void
 }
 
-class OptionDataManager <<Singleton>> {
+class SettingsStorage{
   - gson : Gson
-  - registry : SettingsRegistry
   ---
-  + {static} getInstance() : OptionDataManager
   + save(SettingsRegistry) : boolean
-  + load() : void
+  + load(SettingsRegistry) : void
 }
 class SaveFileManager {
   - saveFile : Path
@@ -93,12 +92,12 @@ OptionButton ..> OptionsMenu : show()
 OptionsMenu --> OptionsFacade
 
 
-OptionsFacade --> OptionDataManager : uses
+OptionsFacade --> SettingsStorage
+OptionsFacade --> SettingsRegistry
 OptionsFacade o-- SettingsMemento : snapshot
-OptionDataManager *-- SettingsRegistry
-OptionDataManager --> SaveFileManager
-OptionDataManager <-left- SomeGameSystem: getASetting()
-OptionDataManager --> Gson
+SettingsStorage --> SettingsRegistry
+SettingsStorage -right-> SaveFileManager
+SettingsStorage -right-> Gson
 SettingsRegistry ..> SettingsMemento : <<create>>
 SettingsRegistry --> Setting
 SettingsRegistry -o SettingsObserver

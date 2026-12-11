@@ -1,10 +1,11 @@
 @startuml option_menu_sequence
+actor Giocatore
 participant Game
 participant "SettingsObserver" as Obs
 participant OptionButton
 participant OptionsMenu
 participant OptionsFacade
-participant "OptionDataManager" as ODM
+participant "SettingsStorage" as ODM
 participant SaveFileManager
 participant "SettingsRegistry" as Reg
 participant "setting : Setting<T>" as Setting
@@ -14,15 +15,15 @@ participant SettingsMemento
 Game -> Reg : subscribe(SettingsObserver)
 activate Reg
 deactivate Reg
-Game -> ODM : getInstance()
-activate ODM
-ODM -> ODM : load()
-ODM -> Reg : resetToDefaults()
+Game -> Reg : resetToDefaults()
 activate Reg
 Reg -> Obs : notifyObservers
 Obs -> Obs : update
 Obs -> Game : (changes)
 Obs --> Reg
+Reg --> Game
+Game -> ODM : save (SettingsRegistry)
+activate ODM
 Reg --> ODM
 deactivate Reg
 ODM -> Gson : toJson(settings)
@@ -91,17 +92,18 @@ activate Reg
 Reg -> Obs : notifyObservers
 Obs -> Obs : update
 Obs -> Game : (changes)
-Obs --> Reg
-Reg --> OptionsFacade
 deactivate Reg
 alt applicazione fallita (es. risoluzione non supportata)
-  ODM --> OptionsFacade : errore
+  Game --> OptionsFacade : errore
   OptionsFacade -> Reg : restore(snapshot)
   deactivate ODM
   OptionsFacade --> OptionsMenu : errore di applicazione
   OptionsMenu -> OptionsMenu : mostra l'errore, il menu resta aperto
 else applicazione riuscita
+  OptionsFacade -> ODM : save (SettingsRegistry)
   activate ODM
+  Reg --> ODM
+  deactivate Reg
   ODM -> Gson : toJson(settings)
   activate Gson
   Gson --> ODM : json : String
@@ -123,9 +125,6 @@ alt scrittura su disco fallita
   OptionsMenu -> OptionsMenu : mostra l'errore, il menu resta aperto
 else scrittura riuscita
   ODM --> OptionsFacade : true
-  OptionsFacade -> Reg : applyChanges(snapshot)
-  activate Reg
-  Reg --> OptionsFacade : List<Setting<?>>
   deactivate Reg
   OptionsFacade -> Reg : createMemento()
   Reg --> OptionsFacade : nuovo SettingsMemento
