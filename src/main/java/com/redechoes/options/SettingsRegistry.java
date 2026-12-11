@@ -47,4 +47,10 @@ public class SettingsRegistry {
             }
         }
     }
+
+    public void resetToDefaults() {
+        for (Setting<?> s : settings.values()) {
+            s.resetToDefault();
+        }
+    }
 }

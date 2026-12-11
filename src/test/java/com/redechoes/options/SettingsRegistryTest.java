@@ -73,6 +73,21 @@ public class SettingsRegistryTest {
          assertThrows(NullPointerException.class, () -> registry.applyChanges(null));
     }
 
+    @Test
+    void resetToDefaultsTest(){
+        Setting<Integer> integerSetting = (Setting<Integer>) registry.getSetting("aIntegerSetting");
+        Setting<Boolean> booleanSetting = (Setting<Boolean>) registry.getSetting("aBooleanSetting");
+        Setting<String> stringSetting = (Setting<String>) registry.getSetting("aStringSetting");
+        integerSetting.set(10);
+        booleanSetting.set(false);
+        stringSetting.set("new");
+        registry.resetToDefaults();
+        SettingsMemento memento1 = registry.createMemento();
+        assertEquals(50, memento1.values().get("aIntegerSetting"));
+        assertEquals(true, memento1.values().get("aBooleanSetting"));
+        assertEquals("default", memento1.values().get("aStringSetting"));
+    }
+
 
     /*
       + resetToDefaults() : void
