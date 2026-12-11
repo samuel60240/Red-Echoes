@@ -12,4 +12,13 @@ public class SettingsRegistry {
             settings.put(s.getKey(), s);
         }
     }
+
+
+    public SettingsMemento createMemento() {
+        Map<String, Object> mementoMap = new LinkedHashMap<>();
+        for (var entry : settings.entrySet()) {
+            mementoMap.put(entry.getKey(), entry.getValue());
+        }
+        return new SettingsMemento(mementoMap);
+    }
 }
