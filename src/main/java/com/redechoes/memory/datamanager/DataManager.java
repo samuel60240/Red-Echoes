@@ -110,7 +110,7 @@ public class DataManager {
         currentSave = id;
     }
 
-    int getCurrentSave() {
+    public int getCurrentSave() {
         return currentSave;
     }
 
