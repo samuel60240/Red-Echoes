@@ -45,14 +45,6 @@ java {
     languageVersion = JavaLanguageVersion.of(25)
   }
 }
-sourceSets {
-  test {
-    java {
-      // cartella che dà errore
-      exclude 'com/redechoes/menu/**'
-    }
-  }
-}
 test {
   useJUnitPlatform()
 }
