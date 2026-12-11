@@ -63,11 +63,11 @@ public class DataManager {
         return instance;
     }
 
-    static void reset() {
+    public static void reset() {
         instance=null;
     }
 
-    static void setSaveDirectory(Path dir) {
+    public static void setSaveDirectory(Path dir) {
         saveDirectory=dir;
     }
 
