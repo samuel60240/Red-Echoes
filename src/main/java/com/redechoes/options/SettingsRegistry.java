@@ -39,4 +39,12 @@ public class SettingsRegistry {
         setting.set((T) value);
     }
 
+    public void applyChanges(SettingsMemento since) {
+        boolean changed = false;
+        for (Setting<?> s : settings.values()) {
+            if (since.values().containsKey(s.getKey())) {
+                changed = true;
+            }
+        }
+    }
 }

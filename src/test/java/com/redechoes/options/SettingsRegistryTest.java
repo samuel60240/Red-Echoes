@@ -70,7 +70,7 @@ public class SettingsRegistryTest {
 
     @Test
     void applyChanges_null_argument_throwsNullPointerException(){
-         assertThrows(NullPointerException.class, registry.applyChanges(null));
+         assertThrows(NullPointerException.class, () -> registry.applyChanges(null));
     }
 
 
