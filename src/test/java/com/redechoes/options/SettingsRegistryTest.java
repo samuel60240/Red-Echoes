@@ -30,9 +30,9 @@ public class SettingsRegistryTest {
     @Test
     void createMementoTest(){
         SettingsMemento memento = registry.createMemento();
-        assertEquals(aIntegerSetting.getValue(), memento.values().get(aIntegerSetting.getKey()));
-        assertEquals(aBooleanSetting.getValue(), memento.values().get(aBooleanSetting.getKey()));
-        assertEquals(aStringSetting.getValue(), memento.values().get(aStringSetting.getKey()));
+        assertEquals(50, memento.values().get("aIntegerSetting"));
+        assertEquals(true, memento.values().get("aBooleanSetting"));
+        assertEquals("default", memento.values().get("aStringSetting"));
     }
 
     /*

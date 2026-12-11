@@ -17,7 +17,7 @@ public class SettingsRegistry {
     public SettingsMemento createMemento() {
         Map<String, Object> mementoMap = new LinkedHashMap<>();
         for (var entry : settings.entrySet()) {
-            mementoMap.put(entry.getKey(), entry.getValue());
+            mementoMap.put(entry.getKey(), entry.getValue().getValue());
         }
         return new SettingsMemento(mementoMap);
     }
