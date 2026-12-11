@@ -1,6 +1,7 @@
 package com.redechoes.options;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -15,10 +16,27 @@ public class SettingsRegistry {
 
 
     public SettingsMemento createMemento() {
-        Map<String, Object> mementoMap = new LinkedHashMap<>();
-        for (var entry : settings.entrySet()) {
-            mementoMap.put(entry.getKey(), entry.getValue().getValue());
+        Map<String, Object> values = new HashMap<>();
+        for (Setting<?> s : settings.values()) {
+            values.put(s.getKey(), s.getValue());
         }
-        return new SettingsMemento(mementoMap);
+        return new SettingsMemento(values);
     }
+
+    public Setting<?> getSetting(String key) {
+        return settings.get(key);
+    }
+
+    public void restore(SettingsMemento memento) {
+        for (Setting<?> s : settings.values()) {
+            if (memento.values().containsKey(s.getKey())) {
+                restoreOne(s, memento.values().get(s.getKey()));
+            }
+        }
+    }
+    @SuppressWarnings("unchecked")
+    private <T> void restoreOne(Setting<T> setting, Object value) {
+        setting.set((T) value);
+    }
+
 }
