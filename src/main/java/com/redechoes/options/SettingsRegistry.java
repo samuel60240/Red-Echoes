@@ -1,19 +1,16 @@
 package com.redechoes.options;
 
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 public class SettingsRegistry {
     private Map<String, Setting<?>> settings = new LinkedHashMap<>();
+    List<SettingsObserver> observers = new ArrayList<>();
 
     public SettingsRegistry(Collection<? extends Setting<?>> list) {
         for (Setting<?> s : list) {
             settings.put(s.getKey(), s);
         }
     }
-
 
     public SettingsMemento createMemento() {
         Map<String, Object> values = new HashMap<>();
@@ -41,16 +38,26 @@ public class SettingsRegistry {
 
     public void applyChanges(SettingsMemento since) {
         boolean changed = false;
-        for (Setting<?> s : settings.values()) {
-            if (since.values().containsKey(s.getKey())) {
-                changed = true;
-            }
-        }
     }
 
     public void resetToDefaults() {
         for (Setting<?> s : settings.values()) {
             s.resetToDefault();
+        }
+    }
+
+    public void subscribe(SettingsObserver observer){
+        observers.add(observer);
+    }
+
+    public void unsubscribe(SettingsObserver observer){
+        observers.remove(observer);
+    }
+
+    public void notifyObservers(){
+        List<Setting<?>> list =  List.copyOf(settings.values());
+        for (var observer : observers){
+            observer.update(list);
         }
     }
 }

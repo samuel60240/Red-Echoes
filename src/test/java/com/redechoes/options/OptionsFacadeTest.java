@@ -5,7 +5,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -65,4 +64,11 @@ public class OptionsFacadeTest {
         registry = new SettingsRegistry(List.of(aIntegerSetting, aBooleanSetting, aStringSetting));
         facade = new OptionsFacade(dataManager, registry);
     }
+
+
 }
+
+/*subscribe(SettingsObserver)
++unsubscribe(SettingsObserver)
++notifyObservers(List)
+* */

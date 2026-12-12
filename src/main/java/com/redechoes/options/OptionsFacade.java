@@ -8,6 +8,7 @@ public class OptionsFacade {
     private final SettingsMemento snapshot;
     boolean changed = false;
 
+
     public OptionsFacade(SettingsStorage dataManager, SettingsRegistry registry) {
         Objects.requireNonNull(dataManager);
         Objects.requireNonNull(registry);

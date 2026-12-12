@@ -87,12 +87,4 @@ public class SettingsRegistryTest {
         assertEquals(true, memento1.values().get("aBooleanSetting"));
         assertEquals("default", memento1.values().get("aStringSetting"));
     }
-
-
-    /*
-      + resetToDefaults() : void
-      + subscribe(SettingsObserver): void
-      + unsubscribe(SettingsObserver) : void
-      + notifyObservers(List<SettingsObserver>) : void
-    * */
 }
