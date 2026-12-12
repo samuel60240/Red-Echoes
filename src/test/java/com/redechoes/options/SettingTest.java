@@ -59,6 +59,11 @@ public class SettingTest<T> {
     }
 
     @Test
+    void set_invalidTypeValue_throwsClassCastException() {
+        assertThrows(ClassCastException.class, () -> setting.set("56"));
+    }
+
+    @Test
     void set_invalidValueOnFreshSetting_keepsDefault() {
         assertFalse(setting.set(-1));
         assertEquals(DEFAULT, setting.getValue());

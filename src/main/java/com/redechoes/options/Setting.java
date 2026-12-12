@@ -22,9 +22,11 @@ public class Setting<T> {
         this.defaultValue = value;
     }
 
-    public boolean set(T value){
-        if(condition.test(value)) {
-            this.value = value;
+    @SuppressWarnings("unchecked")
+    public boolean set(Object value){
+        T typedValue = (T) value;
+        if(condition.test(typedValue)) {
+            this.value = typedValue;
             return true;
         }
         else return false;
