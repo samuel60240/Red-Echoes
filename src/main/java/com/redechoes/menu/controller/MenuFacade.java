@@ -25,6 +25,16 @@ package com.redechoes.menu.controller;
             this.exitCommand = exitCommand;
         }
 
+        public MenuFacade(MenuActionTarget target) {
+            this(
+                    new NewGameCommand(target),
+                    new LoadGameCommand(target),
+                    new ContinueGameCommand(target),
+                    new OptionCommand(target),
+                    new ExitCommand(target)
+            );
+        }
+
         public void NewGameButton() {
             if (newGameCommand != null) {
                 newGameCommand.execute();
