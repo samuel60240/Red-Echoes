@@ -27,9 +27,15 @@ dependencies {
 
   testCompileOnly("org.projectlombok:lombok:1.18.48")
   testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
-  testImplementation 'org.junit.jupiter:junit-jupiter:5.11.+'
+
+  //jUnit
+  testImplementation platform('org.junit:junit-bom:5.13.4')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
   testImplementation 'org.mockito:mockito-junit-jupiter:5.+'
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+  //gson
+  implementation 'com.google.code.gson:gson:2.13.1'
 }
 
 test { useJUnitPlatform() }
@@ -49,4 +55,7 @@ java {
   toolchain {
     languageVersion = JavaLanguageVersion.of(25)
   }
+}
+test {
+  useJUnitPlatform()
 }

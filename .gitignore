@@ -17,4 +17,5 @@ target/
 .DS_Store
 Thumbs.db
 .gradle/
+*.blend
 gradle/
