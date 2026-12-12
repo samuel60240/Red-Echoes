@@ -27,15 +27,24 @@ public class SettingsObserverTest {
 
     }
 
+    @Test
+    void unsubscribeTest(){
+        registry.subscribe(observer);
+        registry.getSetting("aIntegerSetting").set(100);
+        registry.unsubscribe(observer);
+        registry.notifyObservers();
+        assertEquals(50, observer.myValue);
+
+    }
+
     @AfterEach
     void reset(){
         registry = new SettingsRegistry(List.of(aIntegerSetting));
+        observer.myValue = 50;
     }
 
         /*
-      + subscribe(SettingsObserver): void
       + unsubscribe(SettingsObserver) : void
-      + notifyObservers(List<SettingsObserver>) : void
     * */
 }
 
