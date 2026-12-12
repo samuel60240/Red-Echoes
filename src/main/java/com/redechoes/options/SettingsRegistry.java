@@ -4,7 +4,7 @@ import java.util.*;
 
 public class SettingsRegistry {
     private Map<String, Setting<?>> settings = new LinkedHashMap<>();
-    List<SettingsObserver> observers = new ArrayList<>();
+    private List<SettingsObserver> observers = new ArrayList<>();
 
     public SettingsRegistry(Collection<? extends Setting<?>> list) {
         for (Setting<?> s : list) {
@@ -12,7 +12,7 @@ public class SettingsRegistry {
         }
     }
 
-    public SettingsMemento createMemento() {
+    SettingsMemento createMemento() {
         Map<String, Object> values = new HashMap<>();
         for (Setting<?> s : settings.values()) {
             values.put(s.getKey(), s.getValue());
@@ -64,5 +64,9 @@ public class SettingsRegistry {
         for (var observer : observers){
             observer.update(list);
         }
+    }
+
+    public List<Setting<?>> all(){
+        return List.copyOf(settings.values());
     }
 }

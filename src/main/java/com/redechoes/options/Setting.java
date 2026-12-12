@@ -12,7 +12,9 @@ public class Setting<T> {
     private T value;
     private final T defaultValue;
     private final Predicate<T> condition;
+    private final Class<T> type;
 
+    @SuppressWarnings("unchecked")
     public Setting(String key, T value, Predicate<T> condition) {
         Objects.requireNonNull(condition);
         if(!condition.test(value)) throw new IllegalArgumentException("Invalid default value " + value + " for setting '" + key + "'");
@@ -20,6 +22,7 @@ public class Setting<T> {
         this.condition = condition;
         this.value = value;
         this.defaultValue = value;
+        this.type = (Class<T>) value.getClass();
     }
 
     @SuppressWarnings("unchecked")
@@ -34,5 +37,9 @@ public class Setting<T> {
 
     public void resetToDefault() {
         this.value = this.defaultValue;
+    }
+
+    public Class<T> getValueType(){
+        return this.type;
     }
 }

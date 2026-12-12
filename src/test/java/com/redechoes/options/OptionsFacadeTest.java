@@ -4,11 +4,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class OptionsFacadeTest {
+    static Path path = Path.of("test/options/settings.json");
     static Setting<Integer> aIntegerSetting = new Setting<Integer>("aIntegerSetting", 50, v -> v >= 0 && v <= 100 );
     static Setting<Boolean> aBooleanSetting = new Setting<Boolean>("aBooleanSetting", true, v -> ! (v==null));
     static Setting<String> aStringSetting = new Setting<String>("aStringSetting", "default", v -> v.length() < 10);
@@ -20,7 +22,7 @@ public class OptionsFacadeTest {
 
     @BeforeAll
     static void setUp(){
-        dataManager = new SettingsStorage();
+        dataManager = new SettingsStorage(path);
         registry = new SettingsRegistry(List.of(aIntegerSetting, aBooleanSetting, aStringSetting));
         facade = new OptionsFacade(dataManager, registry);
     }
@@ -60,7 +62,7 @@ public class OptionsFacadeTest {
 
     @AfterEach
     void reset(){
-        dataManager = new SettingsStorage();
+        dataManager = new SettingsStorage(path);
         registry = new SettingsRegistry(List.of(aIntegerSetting, aBooleanSetting, aStringSetting));
         facade = new OptionsFacade(dataManager, registry);
     }
