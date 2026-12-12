@@ -39,4 +39,10 @@ public class OptionsFacade {
     public boolean hasPendingChanges(){
         return changed;
     }
+
+    public void resetToDefaults(){
+        registry.resetToDefaults();
+        registry.applyChanges(snapshot);
+        changed = false;
+    }
 }
