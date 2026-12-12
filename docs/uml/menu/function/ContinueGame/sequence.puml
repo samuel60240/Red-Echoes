@@ -1,47 +1,85 @@
-@startuml
-actor Giocatore
-participant "Main / Game" as Game
-participant "facade : LoadGameFacade" as Facade
-participant "DataManager" as DM
-participant "ContinueButton" as Btn
+ @startuml
+autonumber
+skinparam sequenceMessageAlign center
 
-== Controllo iniziale (prima del Menu) ==
-Game -> Facade : new LoadGameFacade()
-activate Facade
-Facade -> DM : getInstance()
+actor Utente
+participant "Main" as Main
+participant "DataManager\n<<Singleton>>" as DM
+participant "ContinueGameManager" as CGM
+participant "ContinueGameButton\n<<UI Component>>" as CGB
+participant "Menu" as Menu
+
+== 1. Controllo salvataggi PRIMA del caricamento del Menu ==
+
+Main -> DM : getInstance()
 activate DM
-DM --> Facade : instance
+note right of DM
+  Carica eventuali file save_*.json
+  presenti su disco (loadFromDisk)
+end note
+DM --> Main : dataManager
 deactivate DM
-Facade --> Game
-deactivate Facade
 
-Game -> Facade : areOptionsClickable()
-activate Facade
-loop per slot da 0 a 3 (finché non ne trova uno pieno)
-    Facade -> DM : isSlotEmpty(slot)
-    activate DM
-    DM --> Facade : boolean
-    deactivate DM
+Main -> CGM : new ContinueGameManager(dataManager)
+Main -> CGB : new ContinueGameButton(continueGameManager)
+
+Main -> DM : getSaveCount()
+activate DM
+DM --> Main : count
+deactivate DM
+
+Main -> CGB : updateState(count > 0)
+activate CGB
+alt count == 0 (nessun salvataggio)
+    CGB -> CGB : isClickable = false\nopacity = 0.35f (trasparente)
+else count > 0 (salvataggi presenti)
+    CGB -> CGB : isClickable = true\nopacity = 1.0f (visibile)
 end
-Facade --> Game : isClickable (boolean)
-deactivate Facade
+deactivate CGB
 
-== Configurazione Bottone ==
-Game -> Btn : setEnabled(isClickable)
-activate Btn
-Btn --> Giocatore : mostra bottone (attivo o trasparente)
+== 2. Caricamento e visualizzazione del Menu ==
 
-== Simulazione click "Continua Partita" ==
-opt isClickable == true
-    Giocatore -> Btn : onClick()
-    Btn -> Facade : continueGame()
-    activate Facade
-    Facade -> DM : loadLastSave()
+Main -> Menu : showMenu()
+activate Menu
+Menu --> Utente : mostra menu con stato bottone aggiornato
+deactivate Menu
+
+== 3. Interazione dell'utente ==
+
+Utente -> CGB : onClick()
+activate CGB
+
+alt isClickable == true
+    CGB -> CGM : loadMostRecentSave()
+    activate CGM
+
+    CGM -> DM : getSaveCount()
     activate DM
-    DM --> Facade
+    DM --> CGM : count (> 0)
     deactivate DM
-    Facade --> Btn
-    deactivate Facade
+
+    CGM -> DM : loadLastSave()
+    activate DM
+    deactivate DM
+
+    CGM -> DM : getCurrentSave()
+    activate DM
+    DM --> CGM : saveId
+    deactivate DM
+
+    CGM --> CGB : saveId
+    deactivate CGM
+
+    CGB -> CGM : printSaveInfo(saveId)
+    activate CGM
+    deactivate CGM
+else isClickable == false
+    note right of CGB
+      Click ignorato:
+      nessun salvataggio disponibile
+    end note
 end
-deactivate Btn
+
+deactivate CGB
+
 @enduml

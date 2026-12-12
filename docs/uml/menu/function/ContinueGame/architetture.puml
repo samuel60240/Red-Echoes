@@ -1,38 +1,61 @@
 @startuml
-class ContinueButton {
-  - facade : LoadGameFacade
-  - isClickable : boolean
+hide empty members
+skinparam classAttributeIconSize 0
+
+class ContinueGameButton <<UI Component>> {
+- manager : ContinueGameManager
+- isClickable : boolean
+- opacity : float
   --
-  + ContinueButton(facade : LoadGameFacade)
-  + updateState() : void
+  + ContinueGameButton(manager : ContinueGameManager)
+  + updateState(hasSaves : boolean) : void
   + onClick() : void
+  + isClickable() : boolean
+  + getOpacity() : float
 }
 
-class LoadGameFacade <<Facade>> {
-  - dataManager : DataManager
+class ContinueGameManager {
+- dataManager : DataManager
   --
-  + LoadGameFacade()
-  + areOptionsClickable() : boolean
-  + continueGame() : void
-  + loadGame() : void
+  + ContinueGameManager(dataManager : DataManager)
+  + loadMostRecentSave() : int
+  + printSaveInfo(saveId : int) : void
 }
 
 class DataManager <<Singleton>> {
-  - {static} instance : DataManager
-  - data : JSON[4]
-  - currentSlot : int
+- {static} instance : DataManager
+- currentSave : int = -1
   --
-  - DataManager()
-  + listSaves() : void
-  - selectSlot(slot : int) : void
-  - getCurrentSlot() : int
   + {static} getInstance() : DataManager
-  - deleteSave(slot : int) : void
-  + isSlotEmpty(slot : int) : boolean
+  + getSaveCount() : int
   + loadLastSave() : void
-  + createSave() : void
+  + getCurrentSave() : int
 }
 
-ContinueButton --> "1" LoadGameFacade : uses
-LoadGameFacade --> "1" DataManager : uses
+' ===== Relazioni =====
+
+ContinueGameButton --> "1" ContinueGameManager : delega caricamento
+ContinueGameManager --> "1" DataManager : dataManager\nrecupera ultimo salvataggio
+
+note left of ContinueGameButton
+  Se non sono presenti salvataggi
+  (getSaveCount() == 0):
+  - opacity ridotta (0.35f, trasparente)
+  - isClickable = false
+
+  Se sono presenti salvataggi:
+  - opacity piena (1.0f, visibile)
+  - isClickable = true
+  - onClick() invoca loadMostRecentSave()
+    e printSaveInfo(saveId)
+end note
+
+note bottom of ContinueGameManager
+  loadMostRecentSave() verifica se
+  dataManager != null e getSaveCount() > 0;
+  in caso contrario restituisce -1.
+  printSaveInfo(saveId) stampa su console
+  lo slot caricato o l'assenza di salvataggi.
+end note
+
 @enduml
