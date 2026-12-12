@@ -1,54 +1,90 @@
 @startuml
-actor Giocatore
-participant "Main / Game" as Game
-participant "facade : LoadGameFacade" as Facade
-participant "DataManager" as DM
-participant "LoadButton" as Btn
+autonumber
+skinparam sequenceMessageAlign center
 
-== Controllo iniziale (prima del Menu) ==
-Game -> Facade : new LoadGameFacade()
-activate Facade
-Facade -> DM : getInstance()
+actor Utente
+participant "Main" as Main
+participant "DataManager\n<<Singleton>>" as DM
+participant "LoadGameManager" as LGM
+participant "LoadGameButton\n<<UI Component>>" as LGB
+participant "Menu" as Menu
+
+== 1. Controllo salvataggi PRIMA del caricamento del Menu ==
+
+Main -> DM : getInstance()
 activate DM
-DM --> Facade : instance
+note right of DM
+  Carica eventuali file save_*.json
+  presenti su disco (loadFromDisk)
+end note
+DM --> Main : dataManager
 deactivate DM
-Facade --> Game
-deactivate Facade
 
-Game -> Facade : areOptionsClickable()
-activate Facade
-loop per slot da 0 a 3 (finché non ne trova uno pieno)
-    Facade -> DM : isSlotEmpty(slot)
-    activate DM
-    DM --> Facade : boolean
-    deactivate DM
+Main -> LGM : new LoadGameManager(dataManager)
+Main -> LGB : new LoadGameButton(loadGameManager)
+
+Main -> LGM : getAllSaveSlots()
+activate LGM
+LGM -> DM : listSaves()
+activate DM
+DM --> LGM : slots
+deactivate DM
+LGM --> Main : slots
+deactivate LGM
+
+Main -> LGB : updateState(!slots.isEmpty())
+activate LGB
+alt slots.isEmpty() (nessun salvataggio)
+    LGB -> LGB : isClickable = false\nopacity = 0.35f (trasparente)
+else !slots.isEmpty() (salvataggi presenti)
+    LGB -> LGB : isClickable = true\nopacity = 1.0f (visibile)
 end
-Facade --> Game : isClickable (boolean)
-deactivate Facade
+deactivate LGB
 
-== Configurazione Bottone ==
-Game -> Btn : setEnabled(isClickable)
-activate Btn
-Btn --> Giocatore : mostra bottone (attivo o trasparente)
+== 2. Caricamento e visualizzazione del Menu ==
 
-== Simulazione click "Carica Partita" ==
-opt isClickable == true
-    Giocatore -> Btn : onClick()
-    Btn -> Facade : loadGame()
-    activate Facade
-    Facade -> DM : listSaves()
+Main -> Menu : showMenu()
+activate Menu
+Menu --> Utente : mostra menu con stato bottone aggiornato
+deactivate Menu
+
+== 3. Interazione dell'utente ==
+
+Utente -> LGB : onClick()
+activate LGB
+
+alt isClickable == true
+    LGB -> LGM : printSaveSlotsPreview()
+    activate LGM
+    LGM -> DM : listSaves()
     activate DM
+    DM --> LGM : slots
+    deactivate DM
+    deactivate LGM
 
-    alt Sceglie uno slot
-        DM -> DM : selectSlot(slot)
-    else Elimina uno slot
-        DM -> DM : deleteSave(slot)
+    Utente -> LGM : loadSaveById(saveId)
+    activate LGM
+    LGM -> DM : exists(saveId)
+    activate DM
+    DM --> LGM : exists
+    deactivate DM
+
+    alt exists == true
+        LGM -> DM : selectSave(saveId)
+        activate DM
+        deactivate DM
+        LGM --> Utente : true (slot caricato)
+    else exists == false
+        LGM --> Utente : false (slot non trovato)
     end
-
-    DM --> Facade
-    deactivate DM
-    Facade --> Btn
-    deactivate Facade
+    deactivate LGM
+else isClickable == false
+    note right of LGB
+      Click ignorato:
+      nessun salvataggio disponibile
+    end note
 end
-deactivate Btn
+
+deactivate LGB
+
 @enduml

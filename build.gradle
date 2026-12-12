@@ -26,7 +26,7 @@ dependencies {
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
   //gson
-  implementation 'com.google.code.gson:gson:2.11.0'
+  implementation 'com.google.code.gson:gson:2.13.1'
 }
 
 application {
@@ -45,7 +45,6 @@ java {
     languageVersion = JavaLanguageVersion.of(25)
   }
 }
-
 test {
   useJUnitPlatform()
 }
