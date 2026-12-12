@@ -16,22 +16,44 @@ class GameFacade <<Facade>> {
 ' ===== Salvataggi =====
 class DataManager <<Singleton>> {
   - {static} instance : DataManager
+  - {static} saveDirectory : Path
   - saves : Map<Integer, JsonObject>
+  - nextId : int
+  - nextSequence : int
   - currentSave : int = -1
   --
   + {static} getInstance() : DataManager
-  + createSave() : int
+  + createSave(data : JsonObject) : int
   + selectSave(id : int) : void
-  + overwriteSave() : void
+  + overwriteSave(data : JsonObject) : void
+  + getSaveData(id : int) : JsonObject
   + deleteSave(id : int) : void
-  + loadLastSave() : void
+  + loadLastSave() : Optional<JsonObject>
   + listSaves() : List<Integer>
+  - writeSave(id : int, data : JsonObject) : void
+  - loadFromDisk() : void
+}
+
+class SaveFileManager {
+  - saveFile : Path
+  - tempFile : Path
+  --
+  + SaveFileManager(saveFile : Path)
+  + read() : String
+  + write(content : String) : boolean
+  + delete() : boolean
+}
+
+class Gson <<Library>> {
+  + toJson(src : Object) : String
+  + fromJson(json : String, type : Type) : T
 }
 
 ' ===== Stato della partita =====
 class GameState {
   + GameState(player : Player, map : GameMap, items : List<GameItem>)
-  + toJson() : JSON
+  + toJson() : JsonObject
+  + {static} fromJson(json : JsonObject) : GameState
 }
 
 class GameMap {
@@ -68,10 +90,9 @@ class KeyCreator {
 
 ' ===== Relazioni =====
 NewGameButton -right-> GameFacade : newGame()
-GameFacade -right-> DataManager : createSave()
+GameFacade -right-> "createSave(data)" DataManager
 GameFacade --> "1..*" ItemCreator
 GameFacade -up-> GameState : <<create>>
-DataManager ..> GameState : salva
 
 GameState *-up- "1" Player
 GameState *-right- "1" GameMap
@@ -86,9 +107,26 @@ ItemCreator <|-- PotionCreator
 ItemCreator <|-- KeyCreator
 ItemCreator ..> GameItem : <<create>>
 
-note bottom of DataManager
-  Nessun limite di salvataggi:
-  createSave() crea sempre un nuovo
-  salvataggio e ne restituisce l'id.
+DataManager --> "0..*" SaveFileManager : un file\nper salvataggio
+DataManager --> "1" Gson : serializza
+
+note top of DataManager
+  Nessun limite di salvataggi: id crescenti,
+  mai riutilizzati. createSave(data) crea un
+  nuovo salvataggio e ne restituisce l'id.
+  Riceve i dati come JsonObject:
+  non conosce GameState.
+end note
+
+note bottom of SaveFileManager
+  Un file dir/save_<id>.json con
+  { id, sequence, game }.
+  write() passa da un file temporaneo
+  e lo sposta in modo atomico.
+end note
+
+note top of GameFacade
+  newGame() restituisce false se il
+  salvataggio fallisce (UncheckedIOException).
 end note
 @enduml
