@@ -1,5 +1,6 @@
 package com.redechoes.menu.view;
 
+import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
 import com.redechoes.menu.controller.MenuFacade;
 import com.simsilica.lemur.Button;
@@ -26,14 +27,16 @@ public class Menu {
         this.guiNode = guiNode;
         initLemurComponents();
     }
-
     protected void initLemurComponents() {
         if (guiNode == null) {
             return;
         }
 
         rootContainer = new Container();
-        rootContainer.addChild(new Label("RED ECHOES"));
+
+        Label titleLabel = rootContainer.addChild(new Label("RED ECHOES"));
+        titleLabel.setFontSize(26);
+        titleLabel.setColor(new ColorRGBA(0.85f, 0.18f, 0.20f, 1.0f));
 
         Button newGameBtn = rootContainer.addChild(new Button("New Game"));
         newGameBtn.addClickCommands(source -> {
@@ -63,7 +66,7 @@ public class Menu {
             }
         });
 
-        Button exitBtn = rootContainer.addChild(new Button("Exit"));
+        Button exitBtn = rootContainer.addChild(new Button("Exit", "danger"));
         exitBtn.addClickCommands(source -> {
             if (facade != null) {
                 facade.ExitButton();
