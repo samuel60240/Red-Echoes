@@ -1,54 +1,94 @@
-  @startuml
-
+@startuml
+hide empty members
+skinparam linetype ortho
 skinparam classAttributeIconSize 0
 
-class Main {
-    + {static} main(args: String[]): void
+' ===== Interfaccia utente =====
+class NewGameButton {
+  + onClick() : void
 }
 
-    class Menu {
-        - facade: MenuFacade
-        + Menu()
-        + showMenu(): void
-        + showWorkInProgress(feature: String): void
-        + askConfirmation(question: String, onAnswer: Consumer<Boolean>): void
-        + close(): void
-    }
+' ===== Facade =====
+class GameFacade <<Facade>> {
+  + newGame() : boolean
+}
 
+' ===== Salvataggi =====
+class DataManager <<Singleton>> {
+  - {static} instance : DataManager
+  - saves : Map<Integer, JsonObject>
+  - currentSave : int = -1
+  --
+  + {static} getInstance() : DataManager
+  + createSave() : int
+  + selectSave(id : int) : void
+  + overwriteSave() : void
+  + deleteSave(id : int) : void
+  + loadLastSave() : void
+  + listSaves() : List<Integer>
+}
 
-    class MenuFacade <<Facade>> {
-        + NewGameButton(): void
-        + LoadGameButton(): void
-        + ContinueGameButton(): void
-        + OptionButton(): void
-        + ExitButton(): void
-    }
+' ===== Stato della partita =====
+class GameState {
+  + GameState(player : Player, map : GameMap, items : List<GameItem>)
+  + toJson() : JSON
+}
 
-    interface Command {
-        + execute(): void
-    }
+class GameMap {
+  + getSpawnPoint() : Vector3f
+}
 
-    class NewGameCommand
-    class LoadGameCommand
-    class ContinueGameCommand
-    class OptionCommand
-    class ExitCommand
+' ===== Entità =====
+abstract class Entity {
+  + getPosition() : Vector3f
+}
+class Player {
+  + move(direction : Vector3f) : void
+}
+abstract class GameItem {
+  + {abstract} use(target : Player) : void
+}
+class HealthPotion {
+  + use(target : Player) : void
+}
+class Key {
+  + use(target : Player) : void
+}
 
-    Command <|.. NewGameCommand
-    Command <|.. LoadGameCommand
-    Command <|.. ContinueGameCommand
-    Command <|.. OptionCommand
-    Command <|.. ExitCommand
+' ===== Factory Method =====
+abstract class ItemCreator <<Creator>> {
+  # {abstract} createItem(position : Vector3f) : GameItem
+}
+class PotionCreator {
+  # createItem(position : Vector3f) : GameItem
+}
+class KeyCreator {
+  # createItem(position : Vector3f) : GameItem
+}
 
+' ===== Relazioni =====
+NewGameButton -right-> GameFacade : newGame()
+GameFacade -right-> DataManager : createSave()
+GameFacade --> "1..*" ItemCreator
+GameFacade -up-> GameState : <<create>>
+DataManager ..> GameState : salva
 
-Main ..> Menu : crea
-Menu --> MenuFacade
-MenuFacade --> "5" Command : invoca
+GameState *-up- "1" Player
+GameState *-right- "1" GameMap
+GameState *-up- "0..*" GameItem
 
-NewGameCommand ..> "Sottosistemi esistenti"
-LoadGameCommand ..> "Sottosistemi esistenti"
-ContinueGameCommand ..> "Sottosistemi esistenti"
-OptionCommand ..> "Sottosistemi esistenti"
-ExitCommand ..> "Sottosistemi esistenti"
+Entity <|-- Player
+Entity <|-- GameItem
+GameItem <|-- HealthPotion
+GameItem <|-- Key
 
+ItemCreator <|-- PotionCreator
+ItemCreator <|-- KeyCreator
+ItemCreator ..> GameItem : <<create>>
+
+note bottom of DataManager
+  Nessun limite di salvataggi:
+  createSave() crea sempre un nuovo
+  salvataggio e ne restituisce l'id.
+end note
 @enduml
