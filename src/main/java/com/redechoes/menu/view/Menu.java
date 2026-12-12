@@ -1,17 +1,25 @@
 package com.redechoes.menu.view;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
+import com.redechoes.menu.controller.MenuActionTarget;
 import com.redechoes.menu.controller.MenuFacade;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
+import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.Label;
+import com.simsilica.lemur.component.QuadBackgroundComponent;
+import com.simsilica.lemur.style.BaseStyles;
+import com.simsilica.lemur.style.Styles;
 import java.util.function.Consumer;
 
-public class Menu {
+public class Menu implements MenuActionTarget {
 
     private final MenuFacade facade;
     private final Node guiNode;
+    private final Runnable onExit;
     private Container rootContainer;
     private Container confirmDialog;
     private Label statusLabel;
@@ -25,7 +33,81 @@ public class Menu {
     public Menu(MenuFacade facade, Node guiNode) {
         this.facade = facade;
         this.guiNode = guiNode;
+        this.onExit = null;
         initLemurComponents();
+    }
+
+    public Menu(Node guiNode, Runnable onExit) {
+        this.facade = new MenuFacade(this);
+        this.guiNode = guiNode;
+        this.onExit = onExit;
+        applyStyle();
+        initLemurComponents();
+    }
+
+    private void applyStyle() {
+        BaseStyles.loadGlassStyle();
+        Styles styles = GuiGlobals.getInstance().getStyles();
+
+        // Red Echoes palette
+        ColorRGBA panelBg = new ColorRGBA(0.06f, 0.06f, 0.08f, 0.82f);
+        ColorRGBA buttonBg = new ColorRGBA(0.14f, 0.12f, 0.14f, 0.90f);
+        ColorRGBA buttonAccent = new ColorRGBA(0.65f, 0.12f, 0.15f, 0.95f);
+        ColorRGBA textLight = new ColorRGBA(0.93f, 0.91f, 0.90f, 1.0f);
+
+        styles.getSelector("glass").set("fontSize", 18);
+
+        var containerSelector = styles.getSelector(Container.ELEMENT_ID, "glass");
+        containerSelector.set("background", new QuadBackgroundComponent(panelBg));
+        containerSelector.set("insets", new Insets3f(18, 22, 18, 22));
+
+        var labelSelector = styles.getSelector(Label.ELEMENT_ID, "glass");
+        labelSelector.set("color", textLight);
+        labelSelector.set("insets", new Insets3f(4, 4, 8, 4));
+
+        var buttonSelector = styles.getSelector(Button.ELEMENT_ID, "glass");
+        buttonSelector.set("color", textLight);
+        buttonSelector.set("background", new QuadBackgroundComponent(buttonBg));
+        buttonSelector.set("insets", new Insets3f(8, 16, 8, 16));
+        buttonSelector.set("preferredSize", new Vector3f(220, 42, 0));
+
+        // "danger" variant used by the Exit button
+        var dangerSelector = styles.getSelector(Button.ELEMENT_ID, "danger");
+        dangerSelector.set("color", textLight);
+        dangerSelector.set("background", new QuadBackgroundComponent(buttonAccent));
+        dangerSelector.set("insets", new Insets3f(8, 16, 8, 16));
+        dangerSelector.set("preferredSize", new Vector3f(220, 42, 0));
+
+        styles.setDefaultStyle("glass");
+    }
+
+    @Override
+    public void onNewGame() {
+        showWorkInProgress("New Game");
+    }
+
+    @Override
+    public void onLoadGame() {
+        showWorkInProgress("Load Game");
+    }
+
+    @Override
+    public void onContinueGame() {
+        showWorkInProgress("Continue Game");
+    }
+
+    @Override
+    public void onOption() {
+        showWorkInProgress("Options");
+    }
+
+    @Override
+    public void onExit() {
+        askConfirmation("Vuoi uscire dal gioco?", confirmed -> {
+            if (confirmed && onExit != null) {
+                onExit.run();
+            }
+        });
     }
     protected void initLemurComponents() {
         if (guiNode == null) {
