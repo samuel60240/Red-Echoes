@@ -42,10 +42,6 @@ public class SettingsObserverTest {
         registry = new SettingsRegistry(List.of(aIntegerSetting));
         observer.myValue = 50;
     }
-
-        /*
-      + unsubscribe(SettingsObserver) : void
-    * */
 }
 
 class SomeConcreteObserver implements SettingsObserver{

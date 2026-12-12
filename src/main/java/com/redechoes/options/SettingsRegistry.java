@@ -37,7 +37,12 @@ public class SettingsRegistry {
     }
 
     public void applyChanges(SettingsMemento since) {
-        boolean changed = false;
+        for (Setting<?> s : settings.values()) {
+            if (since.values().containsKey(s.getKey())) {
+                notifyObservers();
+                break;
+            }
+        }
     }
 
     public void resetToDefaults() {

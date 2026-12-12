@@ -31,7 +31,7 @@ public class SettingsRegistryTest {
         assertEquals("default", memento.values().get("aStringSetting"));
     }
 
-    @Test
+    @Test @SuppressWarnings("unchecked")
     void after_change_newMementoDiffersFromOld(){
         SettingsMemento memento1 = registry.createMemento();
         Setting<Integer> setting = (Setting<Integer>) registry.getSetting("aIntegerSetting");
@@ -41,7 +41,7 @@ public class SettingsRegistryTest {
         assertEquals(10, memento2.values().get("aIntegerSetting"));
     }
 
-    @Test
+    @Test @SuppressWarnings("unchecked")
     void after_change_newMementoStoresCorrectValues(){
         Setting<Integer> integerSetting = (Setting<Integer>) registry.getSetting("aIntegerSetting");
         Setting<Boolean> booleanSetting = (Setting<Boolean>) registry.getSetting("aBooleanSetting");
@@ -56,7 +56,7 @@ public class SettingsRegistryTest {
     }
 
 
-    @Test
+    @Test @SuppressWarnings("unchecked")
     void restoreTest(){
         SettingsMemento memento1 = registry.createMemento();
         Setting<Integer> setting = (Setting<Integer>) registry.getSetting("aIntegerSetting");
@@ -73,7 +73,7 @@ public class SettingsRegistryTest {
          assertThrows(NullPointerException.class, () -> registry.applyChanges(null));
     }
 
-    @Test
+    @Test @SuppressWarnings("unchecked")
     void resetToDefaultsTest(){
         Setting<Integer> integerSetting = (Setting<Integer>) registry.getSetting("aIntegerSetting");
         Setting<Boolean> booleanSetting = (Setting<Boolean>) registry.getSetting("aBooleanSetting");

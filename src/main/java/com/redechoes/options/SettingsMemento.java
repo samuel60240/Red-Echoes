@@ -1,6 +1,5 @@
 package com.redechoes.options;
 
-import java.util.HashMap;
 import java.util.Map;
 
 public final class SettingsMemento {

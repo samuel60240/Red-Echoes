@@ -39,9 +39,9 @@ public class OptionsFacadeTest {
 
     @Test
     void hasPendingChangesTest() {
-        assertEquals(false, facade.hasPendingChanges());
+        assertFalse(facade.hasPendingChanges());
         facade.changeSetting("aStringSetting", "new");
-        assertEquals(true, facade.hasPendingChanges());
+        assertTrue(facade.hasPendingChanges());
     }
 
     @Test
@@ -64,11 +64,4 @@ public class OptionsFacadeTest {
         registry = new SettingsRegistry(List.of(aIntegerSetting, aBooleanSetting, aStringSetting));
         facade = new OptionsFacade(dataManager, registry);
     }
-
-
 }
-
-/*subscribe(SettingsObserver)
-+unsubscribe(SettingsObserver)
-+notifyObservers(List)
-* */
