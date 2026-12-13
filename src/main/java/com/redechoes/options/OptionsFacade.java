@@ -29,6 +29,7 @@ public class OptionsFacade {
     public void apply(){
         registry.applyChanges(snapshot);
         changed = false;
+        dataManager.save(registry);
     }
 
     public void cancel(){
@@ -42,7 +43,6 @@ public class OptionsFacade {
 
     public void resetToDefaults(){
         registry.resetToDefaults();
-        registry.applyChanges(snapshot);
         changed = false;
     }
 }
