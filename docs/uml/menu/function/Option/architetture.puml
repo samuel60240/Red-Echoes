@@ -26,10 +26,11 @@ class OptionsMenu {
 }
 
 class OptionsFacade <<Facade>> <<Caretaker>> {
-  - dataManager : OptionDataManager
+  - dataManager : SettingsStorage
+  - registry : SettingsRegistry
   - snapshot : SettingsMemento
   --
-  + OptionsFacade(dataManager : OptionDataManager)
+  + OptionsFacade(dataManager : SettingsStorage)
   + <T> changeSetting(s : Setting<T>, value : T) : boolean
   + hasPendingChanges() : boolean
   + apply() : boolean
@@ -37,13 +38,11 @@ class OptionsFacade <<Facade>> <<Caretaker>> {
   + resetToDefaults() : void
 }
 
-class OptionDataManager <<Singleton>> {
+class SettingsStorage{
   - gson : Gson
-  - registry : SettingsRegistry
   ---
-  + {static} getInstance() : OptionDataManager
   + save(SettingsRegistry) : boolean
-  + load() : void
+  + load(SettingsRegistry) : void
 }
 class SaveFileManager {
   - saveFile : Path
@@ -55,25 +54,37 @@ class SaveFileManager {
 class Gson <<Library>> {
 }
 
-class Setting <T> {
+class Setting <T>{
+  - condition : Predicate<T>
   - key : String
   - defaultValue: T
   - value: T
   ---
   + set(T newValue) : boolean
-  + get() : T
-  +resetToDefault() : void
+  + getValue() : T
+  + getKey() : String
+  + resetToDefault() : void
 }
 
-class SettingsRegistry <<Originator>> {
+class SettingsRegistry <<Originator>> <<Subject>> {
+  - observers List<SettingsObserver>
   - settings : Map<String, Setting<?>>
   ---
   + createMemento() : SettingsMemento
   + restore(m : SettingsMemento) : void
   + applyChanges(since : SettingsMemento) : List<Setting<?>>
   + resetToDefaults() : void
+  + subscribe(SettingsObserver): void
+  + unsubscribe(SettingsObserver) : void
+  + notifyObservers(List<SettingsObserver>) : void
 }
 class SettingsMemento <<Memento>>
+
+interface SettingsObserver{
+  + update(List<Setting<?>> changed) : void
+}
+
+class SomeConcreteObserver {}
 
 ' ===== Relazioni =====
 OptionButton -right-> OptionsFacade : openOptions()
@@ -81,12 +92,15 @@ OptionButton ..> OptionsMenu : show()
 OptionsMenu --> OptionsFacade
 
 
-OptionsFacade --> OptionDataManager : uses
+OptionsFacade --> SettingsStorage
+OptionsFacade --> SettingsRegistry
 OptionsFacade o-- SettingsMemento : snapshot
-OptionDataManager *-- SettingsRegistry
-OptionDataManager --> SaveFileManager
-OptionDataManager <-left- SomeGameSystem: getASetting()
-OptionDataManager --> Gson
+SettingsStorage --> SettingsRegistry
+SettingsStorage -right-> SaveFileManager
+SettingsStorage -right-> Gson
 SettingsRegistry ..> SettingsMemento : <<create>>
 SettingsRegistry --> Setting
+SettingsRegistry -o SettingsObserver
+SomeConcreteObserver <- SettingsRegistry
+SettingsObserver <|.. SomeConcreteObserver
 @enduml
