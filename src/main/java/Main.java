@@ -24,7 +24,7 @@ public class Main extends SimpleApplication {
         new SettingsInit(this, this.settings);
 
         Menu menu = new Menu(guiNode, this::stop);
-        menu.setPosition(100, cam.getHeight() - 100);
+        menu.setPosition(120, cam.getHeight() - 100);
         menu.showMenu();
 
     }

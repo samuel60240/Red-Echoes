@@ -27,7 +27,7 @@ public class SettingsInit {
                 windowHeightSetting
         ));
         facade = new OptionsFacade(new SettingsStorage(Path.of("options/savefile.json")), registry);
-        windowSizeOption = new WindowSizeOption(app, settings, "windowWidthSetting", "windowHeightSetting", 960, 540);
+        windowSizeOption = new WindowSizeOption(app, settings, "windowWidthSetting", "windowHeightSetting", 860, 540);
         registry.subscribe(windowSizeOption);
     }
 

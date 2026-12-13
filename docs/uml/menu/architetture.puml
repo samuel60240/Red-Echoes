@@ -1,132 +1,54 @@
 @startuml
-hide empty members
-skinparam linetype ortho
+
 skinparam classAttributeIconSize 0
 
-' ===== Interfaccia utente =====
-class NewGameButton {
-  + onClick() : void
+class Main {
+    + {static} main(args: String[]): void
 }
 
-' ===== Facade =====
-class GameFacade <<Facade>> {
-  + newGame() : boolean
-}
+    class Menu {
+        - facade: MenuFacade
+        + Menu()
+        + showMenu(): void
+        + showWorkInProgress(feature: String): void
+        + askConfirmation(question: String, onAnswer: Consumer<Boolean>): void
+        + close(): void
+    }
 
-' ===== Salvataggi =====
-class DataManager <<Singleton>> {
-  - {static} instance : DataManager
-  - {static} saveDirectory : Path
-  - saves : Map<Integer, JsonObject>
-  - nextId : int
-  - nextSequence : int
-  - currentSave : int = -1
-  --
-  + {static} getInstance() : DataManager
-  + createSave(data : JsonObject) : int
-  + selectSave(id : int) : void
-  + overwriteSave(data : JsonObject) : void
-  + getSaveData(id : int) : JsonObject
-  + deleteSave(id : int) : void
-  + loadLastSave() : Optional<JsonObject>
-  + listSaves() : List<Integer>
-  - writeSave(id : int, data : JsonObject) : void
-  - loadFromDisk() : void
-}
 
-class SaveFileManager {
-  - saveFile : Path
-  - tempFile : Path
-  --
-  + SaveFileManager(saveFile : Path)
-  + read() : String
-  + write(content : String) : boolean
-  + delete() : boolean
-}
+    class MenuFacade <<Facade>> {
+        + NewGameButton(): void
+        + LoadGameButton(): void
+        + ContinueGameButton(): void
+        + OptionButton(): void
+        + ExitButton(): void
+    }
 
-class Gson <<Library>> {
-  + toJson(src : Object) : String
-  + fromJson(json : String, type : Type) : T
-}
+    interface Command {
+        + execute(): void
+    }
 
-' ===== Stato della partita =====
-class GameState {
-  + GameState(player : Player, map : GameMap, items : List<GameItem>)
-  + toJson() : JsonObject
-  + {static} fromJson(json : JsonObject) : GameState
-}
+    class NewGameCommand
+    class LoadGameCommand
+    class ContinueGameCommand
+    class OptionCommand
+    class ExitCommand
 
-class GameMap {
-  + getSpawnPoint() : Vector3f
-}
+    Command <|.. NewGameCommand
+    Command <|.. LoadGameCommand
+    Command <|.. ContinueGameCommand
+    Command <|.. OptionCommand
+    Command <|.. ExitCommand
 
-' ===== Entità =====
-abstract class Entity {
-  + getPosition() : Vector3f
-}
-class Player {
-  + move(direction : Vector3f) : void
-}
-abstract class GameItem {
-  + {abstract} use(target : Player) : void
-}
-class HealthPotion {
-  + use(target : Player) : void
-}
-class Key {
-  + use(target : Player) : void
-}
 
-' ===== Factory Method =====
-abstract class ItemCreator <<Creator>> {
-  # {abstract} createItem(position : Vector3f) : GameItem
-}
-class PotionCreator {
-  # createItem(position : Vector3f) : GameItem
-}
-class KeyCreator {
-  # createItem(position : Vector3f) : GameItem
-}
+Main ..> Menu : crea
+Menu --> MenuFacade
+MenuFacade --> "5" Command : invoca
 
-' ===== Relazioni =====
-NewGameButton -right-> GameFacade : newGame()
-GameFacade -right-> "createSave(data)" DataManager
-GameFacade --> "1..*" ItemCreator
-GameFacade -up-> GameState : <<create>>
+NewGameCommand ..> "Sottosistemi esistenti"
+LoadGameCommand ..> "Sottosistemi esistenti"
+ContinueGameCommand ..> "Sottosistemi esistenti"
+OptionCommand ..> "Sottosistemi esistenti"
+ExitCommand ..> "Sottosistemi esistenti"
 
-GameState *-up- "1" Player
-GameState *-right- "1" GameMap
-GameState *-up- "0..*" GameItem
-
-Entity <|-- Player
-Entity <|-- GameItem
-GameItem <|-- HealthPotion
-GameItem <|-- Key
-
-ItemCreator <|-- PotionCreator
-ItemCreator <|-- KeyCreator
-ItemCreator ..> GameItem : <<create>>
-
-DataManager --> "0..*" SaveFileManager : un file\nper salvataggio
-DataManager --> "1" Gson : serializza
-
-note top of DataManager
-  Nessun limite di salvataggi: id crescenti,
-  mai riutilizzati. createSave(data) crea un
-  nuovo salvataggio e ne restituisce l'id.
-  Riceve i dati come JsonObject:
-  non conosce GameState.
-end note
-
-note bottom of SaveFileManager
-  Un file dir/save_<id>.json con
-  { id, sequence, game }.
-  write() passa da un file temporaneo
-  e lo sposta in modo atomico.
-end note
-
-note top of GameFacade
-  newGame() restituisce false se il
-  salvataggio fallisce (UncheckedIOException).
-end note
 @enduml
