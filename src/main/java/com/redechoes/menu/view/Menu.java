@@ -5,6 +5,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.redechoes.menu.controller.MenuActionTarget;
 import com.redechoes.menu.controller.MenuFacade;
+import com.redechoes.options.Setting;
+import com.redechoes.options.SettingsInit;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.GuiGlobals;
@@ -15,7 +17,7 @@ import com.simsilica.lemur.style.BaseStyles;
 import com.simsilica.lemur.style.Styles;
 import java.util.function.Consumer;
 
-public class Menu implements MenuActionTarget {
+public class Menu implements MenuActionTarget, Screen {
 
     private final MenuFacade facade;
     private final Node guiNode;
@@ -25,6 +27,8 @@ public class Menu implements MenuActionTarget {
     private Label statusLabel;
     private boolean visible = false;
     private String lastWorkInProgressFeature;
+    //
+    private OptionsMenu optionsMenu;
 
     public Menu(MenuFacade facade) {
         this(facade, null);
@@ -98,7 +102,18 @@ public class Menu implements MenuActionTarget {
 
     @Override
     public void onOption() {
-        showWorkInProgress("Options");
+        // Senza GUI (es. unit test con Menu(facade)) mantiene il vecchio comportamento
+        if (guiNode == null || rootContainer == null) {
+            showWorkInProgress("Options");
+            return;
+        }
+        if (optionsMenu == null) {
+            optionsMenu = new OptionsMenu(this, SettingsInit.facade, guiNode);
+        }
+        Vector3f pos = rootContainer.getLocalTranslation();
+        optionsMenu.setPosition(pos.x + 300, pos.y);       // stessa posizione del menu principale
+        rootContainer.setCullHint(Node.CullHint.Always);
+        optionsMenu.show();
     }
 
     @Override
@@ -221,6 +236,7 @@ public class Menu implements MenuActionTarget {
         guiNode.attachChild(confirmDialog);
     }
 
+    @Override
     public void close() {
         this.visible = false;
         if (rootContainer != null) {
@@ -229,6 +245,14 @@ public class Menu implements MenuActionTarget {
         if (confirmDialog != null) {
             confirmDialog.removeFromParent();
             confirmDialog = null;
+        }
+    }
+
+    @Override
+    public void show() {
+        this.visible = true;
+        if (rootContainer != null) {
+            rootContainer.setCullHint(Node.CullHint.Inherit);
         }
     }
 

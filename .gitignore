@@ -16,6 +16,7 @@ target/
 # OS
 .DS_Store
 Thumbs.db
-
-*.blend
 .gradle/
+*.blend
+gradle/
+/options/

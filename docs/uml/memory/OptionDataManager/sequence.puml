@@ -1,16 +1,17 @@
 @startuml option_menu_sequence_gson
-participant "gioco : SomeGameSystem" as Game
-participant "OptionDataManager" as ODM
+participant Game
+participant "SettingsStorage" as ODM
 participant "Gson" as Gson <<Library>>
 participant "SaveFileManager" as FileManager
 participant "SettingsRegistry" as Reg
 
 == Avvio del Game ==
-Game -> ODM : getInstance()
-activate ODM
-ODM -> ODM : load()
-ODM -> Reg : resetToDefaults()
+Game -> Reg : resetToDefaults()
+Game -> Reg : applyChanges
 activate Reg
+Reg --> Game
+Game -> ODM : load(SettingsRegistry)
+activate ODM
 Reg --> ODM
 deactivate Reg
 ODM -> Gson : toJson(settings)
@@ -30,46 +31,40 @@ end
 deactivate ODM
 
 == Caricamento (load) ==
-Game -> ODM : load()
+Game -> ODM : load(SettingsRegistry)
 activate ODM
 ODM -> FileManager : read()
 activate FileManager
-FileManager --> ODM : String
-deactivate FileManager
-
 alt testo letto
-  ODM -> Gson : fromJson(testo, SettingsRegistry)
+  FileManager --> ODM : String
+  deactivate FileManager
+  ODM -> Gson : fromJson(testo, settings)
   activate Gson
   alt JSON valido
-    Gson -> Reg : new::StringRegistry
-    activate Reg
-    Reg --> Gson
-    deactivate Reg
-    Gson --> ODM : settings: SettingsRegistry
-    ODM -> ODM : save(settings)
+    Gson --> ODM
+    Game -> Reg : applyChanges
+    Reg --> Game
    else JSON non valido
     Gson --> ODM : JsonSyntaxException
-    ODM -> Reg : resetToDefaults()
-    Reg --> ODM
+    deactivate Gson
+    ODM --> Game
+    deactivate ODM
+    Game -> Reg : resetToDefaults()
+    Game -> Reg : applyChanges
+    Reg --> Game
   end
-  deactivate Gson
 else fileManager assente o non leggibile
-  ODM -> Reg : resetToDefaults()
   activate Reg
-  Reg --> ODM
+  Game -> Reg : resetToDefaults()
+  Game -> Reg : applyChanges
+  Reg --> Game
   deactivate Reg
 end
-ODM --> Game
-deactivate ODM
 
 == Salvataggio (save) ==
-Game -> ODM : save()
+Game -> ODM : save(SattingsRegistry)
 activate ODM
-ODM -> Reg : createMemento()
-activate Reg
-Reg --> ODM : memento : SettingsMemento
-deactivate Reg
-ODM -> Gson : toJson(memento)
+ODM -> Gson : toJson(settings)
 activate Gson
 Gson --> ODM : String
 deactivate Gson
