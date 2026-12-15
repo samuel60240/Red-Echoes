@@ -2,53 +2,109 @@
 
 skinparam classAttributeIconSize 0
 
-class Main {
+class Main extends SimpleApplication {
+    - menu: Menu
     + {static} main(args: String[]): void
+    + simpleInitApp(): void
 }
 
-    class Menu {
-        - facade: MenuFacade
-        + Menu()
-        + showMenu(): void
-        + showWorkInProgress(feature: String): void
-        + askConfirmation(question: String, onAnswer: Consumer<Boolean>): void
-        + close(): void
-    }
+class Menu {
+    - facade: MenuFacade
+    - guiNode: Node
+    - rootContainer: Container
+    - messageDialog: Container
+    - confirmDialog: Container
+    - visible: boolean
+    - lastWorkInProgressFeature: String
+    + Menu(facade: MenuFacade)
+    + Menu(facade: MenuFacade, guiNode: Node)
+    # initLemurComponents(): void
+    + showMenu(): void
+    + showWorkInProgress(feature: String): void
+    + askConfirmation(question: String, onAnswer: Consumer<Boolean>): void
+    + close(): void
+    + setPosition(x: float, y: float): void
+    + isVisible(): boolean
+    + getLastWorkInProgressFeature(): String
+    + getFacade(): MenuFacade
+    - closeMessageDialog(): void
+    - closeConfirmDialog(): void
+    - closePopups(): void
+}
 
+class MenuFacade <<Facade>> {
+    - newGameCommand: Command
+    - loadGameCommand: Command
+    - continueGameCommand: Command
+    - optionCommand: Command
+    - exitCommand: Command
+    + MenuFacade(newGame: Command, loadGame: Command, continueGame: Command, option: Command, exit: Command)
+    + NewGameButton(): void
+    + LoadGameButton(): void
+    + ContinueGameButton(): void
+    + OptionButton(): void
+    + ExitButton(): void
+}
 
-    class MenuFacade <<Facade>> {
-        + NewGameButton(): void
-        + LoadGameButton(): void
-        + ContinueGameButton(): void
-        + OptionButton(): void
-        + ExitButton(): void
-    }
+interface Command {
+    + execute(): void
+}
 
-    interface Command {
-        + execute(): void
-    }
+interface MenuActionTarget {
+    + onNewGame(): void
+    + onLoadGame(): void
+    + onContinueGame(): void
+    + onOption(): void
+    + onExit(): void
+}
 
-    class NewGameCommand
-    class LoadGameCommand
-    class ContinueGameCommand
-    class OptionCommand
-    class ExitCommand
+class NewGameCommand {
+    - target: MenuActionTarget
+    + NewGameCommand(target: MenuActionTarget)
+    + execute(): void
+}
 
-    Command <|.. NewGameCommand
-    Command <|.. LoadGameCommand
-    Command <|.. ContinueGameCommand
-    Command <|.. OptionCommand
-    Command <|.. ExitCommand
+class LoadGameCommand {
+    - target: MenuActionTarget
+    + LoadGameCommand(target: MenuActionTarget)
+    + execute(): void
+}
 
+class ContinueGameCommand {
+    - target: MenuActionTarget
+    + ContinueGameCommand(target: MenuActionTarget)
+    + execute(): void
+}
+
+class OptionCommand {
+    - target: MenuActionTarget
+    + OptionCommand(target: MenuActionTarget)
+    + execute(): void
+}
+
+class ExitCommand {
+    - target: MenuActionTarget
+    + ExitCommand(target: MenuActionTarget)
+    + execute(): void
+}
+
+Command <|.. NewGameCommand
+Command <|.. LoadGameCommand
+Command <|.. ContinueGameCommand
+Command <|.. OptionCommand
+Command <|.. ExitCommand
 
 Main ..> Menu : crea
+Main ..> MenuFacade : configura
+Main ..|> MenuActionTarget : implementa (anonima)
+
 Menu --> MenuFacade
 MenuFacade --> "5" Command : invoca
 
-NewGameCommand ..> "Sottosistemi esistenti"
-LoadGameCommand ..> "Sottosistemi esistenti"
-ContinueGameCommand ..> "Sottosistemi esistenti"
-OptionCommand ..> "Sottosistemi esistenti"
-ExitCommand ..> "Sottosistemi esistenti"
+NewGameCommand --> MenuActionTarget
+LoadGameCommand --> MenuActionTarget
+ContinueGameCommand --> MenuActionTarget
+OptionCommand --> MenuActionTarget
+ExitCommand --> MenuActionTarget
 
 @enduml
