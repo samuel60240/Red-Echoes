@@ -2,11 +2,9 @@ package com.redechoes.menu.function.options;
 
 import com.jme3.app.SimpleApplication;
 import com.jme3.system.AppSettings;
-import com.jme3.system.lwjgl.LwjglWindow;
 import com.redechoes.options.Setting;
 import com.redechoes.options.SettingsObserver;
 import lombok.Getter;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -43,9 +41,9 @@ public class WindowSizeOption implements SettingsObserver {
 
         final int w = width, h = height;
         app.enqueue(() -> {
-            long window = ((LwjglWindow) app.getContext()).getWindowHandle();
-            GLFW.glfwSetWindowSize(window, w, h);
             settings.setResolution(w, h);
+            app.setSettings(settings);
+            app.restart();
         });
     }
 }

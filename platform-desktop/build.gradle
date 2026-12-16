@@ -1,0 +1,38 @@
+plugins {
+    id 'application'
+    id 'io.github.javapackager' version '2.0.0'
+}
+
+def jmeVersion = '3.10.0-stable'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+application {
+    mainClass = 'com.redechoes.desktop.DesktopLauncher'
+
+    def jvmArgs = ['-XX:+UseCompactObjectHeaders']
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs << '-XstartOnFirstThread'
+    }
+    applicationDefaultJvmArgs = jvmArgs
+}
+
+dependencies {
+    implementation project(':app')
+    implementation "org.jmonkeyengine:jme3-desktop:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-lwjgl3:$jmeVersion"
+}
+
+apply from: rootProject.file('gradle/libs/desktop-assets.gradle')
+apply from: rootProject.file('gradle/libs/verified-download.gradle')
+tasks.register('releaseDesktop', io.github.javapackager.gradle.PackageTask)
+apply from: rootProject.file('gradle/libs/desktop-release.gradle')
+apply from: rootProject.file('gradle/libs/windows-proton.gradle')

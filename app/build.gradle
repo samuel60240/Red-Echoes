@@ -1,0 +1,98 @@
+plugins {
+    id 'java-library'
+}
+
+def jmeVersion = '3.10.0-stable'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // ---------------------------------------------------------------
+    // jMonkeyEngine (from the old project)
+    // ---------------------------------------------------------------
+    api "org.jmonkeyengine:jme3-core:$jmeVersion"
+
+    // ===============================================================
+    // >>> NEW from the starter: extra jME modules — maybe useful, decide later
+    // ===============================================================
+    implementation "org.jmonkeyengine:jme3-plugins-json:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-plugins-json-gson:$jmeVersion"
+    runtimeOnly    "org.jmonkeyengine:jme3-jogg:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-effects:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-jbullet:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-niftygui:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-plugins:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-terrain:$jmeVersion"
+    implementation "org.jmonkeyengine:jme3-saferallocator:$jmeVersion"
+
+    // jME 3.10 requests older SaferAlloc artifacts. Upgrade the Java binding and its matching natives together.
+    constraints {
+        def saferAllocVersion = '0.0.12'
+        implementation "org.ngengine:saferalloc:$saferAllocVersion"
+        ['windows-x86_64', 'windows-aarch64', 'linux-x86_64', 'linux-aarch64',
+         'macos-x86_64', 'macos-aarch64', 'android', 'ios'].each { target ->
+            runtimeOnly "org.ngengine:saferalloc-natives-$target:$saferAllocVersion"
+        }
+    }
+    // SaferAlloc 0.0.12 declares both bootstrap modules compileOnly.
+    def nativeBootstrapVersion = '0.1.5'
+    runtimeOnly "org.jmonkeyengine:native-loader:$nativeBootstrapVersion"
+    runtimeOnly "org.jmonkeyengine:native-os:$nativeBootstrapVersion"
+    // ===============================================================
+    // <<< END of new starter jME modules
+    // ===============================================================
+
+    // ---------------------------------------------------------------
+    // Lemur (GUI)
+    // ---------------------------------------------------------------
+    implementation('com.simsilica:lemur:1.16.0') {
+        exclude group: 'org.jmonkeyengine'
+    }
+    implementation('com.simsilica:lemur-proto:1.13.0') {
+        exclude group: 'org.jmonkeyengine'
+    }
+    // Lemur needs these at runtime
+    runtimeOnly('com.google.guava:guava:19.0') {
+        exclude group: 'org.jmonkeyengine'
+    }
+    runtimeOnly('org.slf4j:slf4j-api:1.7.32') {
+        exclude group: 'org.jmonkeyengine'
+    }
+
+    // Groovy: only needed for Lemur styles
+    implementation 'org.apache.groovy:groovy-jsr223:5.1.4'
+
+    // ---------------------------------------------------------------
+    // Gson (explicit version, also comes transitively via jme3-plugins-json-gson)
+    // ---------------------------------------------------------------
+    implementation 'com.google.code.gson:gson:2.13.1'
+
+    // ---------------------------------------------------------------
+    // Lombok: code sugar
+    // ---------------------------------------------------------------
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
+    testCompileOnly 'org.projectlombok:lombok:1.18.48'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.48'
+
+    // ---------------------------------------------------------------
+    // JUnit / Mockito
+    // ---------------------------------------------------------------
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.+'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
