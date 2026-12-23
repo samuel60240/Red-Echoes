@@ -113,9 +113,22 @@ public class DataManager {
 
     // ---------- Operazioni ----------
 
+    /** Crea un salvataggio vuoto (senza dati di partita). */
     public int createSave() {
+        return createSave(new JsonObject());
+    }
+
+    /**
+     * Crea un nuovo salvataggio con i dati della partita e lo rende quello corrente.
+     * I dati vengono copiati: modificarli dopo non cambia il salvataggio.
+     * "id" e "lastUsed" li assegna sempre il DataManager.
+     */
+    public int createSave(JsonObject data) {
+        if (data == null) {
+            throw new IllegalArgumentException("data must not be null");
+        }
         int id = nextId;
-        writeSave(id);          // scrive il file e assegna "lastUsed"
+        writeSave(id, data.deepCopy());
         nextId++;
         currentSave = id;
         return id;
@@ -175,7 +188,11 @@ public class DataManager {
      */
     private void writeSave(int id) {
         JsonObject existing = saves.get(id);
-        JsonObject data = existing == null ? new JsonObject() : existing.deepCopy();
+        writeSave(id, existing == null ? new JsonObject() : existing.deepCopy());
+    }
+
+    /** Scrive i dati su disco aggiungendo id e lastUsed. */
+    private void writeSave(int id, JsonObject data) {
         data.addProperty(FIELD_ID, id);
         data.addProperty(FIELD_LAST_USED, nextSequence);
 

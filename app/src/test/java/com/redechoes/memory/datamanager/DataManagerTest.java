@@ -2,7 +2,12 @@ package com.redechoes.memory.datamanager;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -346,5 +351,111 @@ public class DataManagerTest {
         // assert
         assertNotEquals(old, created);
         assertEquals(2, manager.getSaveCount());
+    }
+
+    // ---------- Salvataggio con i dati della partita ----------
+
+    private JsonObject sampleGameData() {
+        JsonObject posizione = new JsonObject();
+        posizione.addProperty("x", 0.0);
+        posizione.addProperty("y", 0.0);
+        posizione.addProperty("z", 0.0);
+
+        JsonObject data = new JsonObject();
+        data.add("posizione", posizione);
+        data.add("inventario", new JsonArray());
+        data.addProperty("capitolo", 1);
+        data.add("indizi", new JsonArray());
+        return data;
+    }
+
+    private JsonObject readSaveFile(int id) throws Exception {
+        String content = Files.readString(saveDir.resolve("save_" + id + ".json"));
+        return JsonParser.parseString(content).getAsJsonObject();
+    }
+
+    @Test
+    @DisplayName("TC23 - createSave(data) writes the game data to the file")
+    void tc23_createSaveWithData_writesGameDataToFile() throws Exception {
+        // arrange
+        DataManager manager = DataManager.getInstance();
+
+        // act
+        int id = manager.createSave(sampleGameData());
+
+        // assert
+        JsonObject file = readSaveFile(id);
+        assertEquals(id, file.get("id").getAsInt());
+        assertTrue(file.has("lastUsed"));
+        assertEquals(1, file.get("capitolo").getAsInt());
+        assertEquals(0, file.getAsJsonArray("inventario").size());
+        assertEquals(0, file.getAsJsonArray("indizi").size());
+        assertEquals(0.0, file.getAsJsonObject("posizione").get("x").getAsDouble());
+    }
+
+    @Test
+    @DisplayName("TC24 - selectSave after a restart keeps the game data")
+    void tc24_selectSave_afterRestartKeepsGameData() throws Exception {
+        // arrange
+        int id = DataManager.getInstance().createSave(sampleGameData());
+        DataManager.reset();
+        DataManager.setSaveDirectory(saveDir);
+        DataManager manager = DataManager.getInstance();
+
+        // act
+        manager.selectSave(id);
+
+        // assert
+        JsonObject file = readSaveFile(id);
+        assertEquals(1, file.get("capitolo").getAsInt());
+        assertTrue(file.has("posizione"));
+        assertTrue(file.has("inventario"));
+        assertTrue(file.has("indizi"));
+    }
+
+    @Test
+    @DisplayName("TC25 - createSave(null) is rejected and creates no save")
+    void tc25_createSaveWithNull_isRejected() {
+        // arrange
+        DataManager manager = DataManager.getInstance();
+
+        // act + assert
+        assertThrows(IllegalArgumentException.class, () -> manager.createSave(null));
+        assertEquals(0, manager.getSaveCount());
+    }
+
+    @Test
+    @DisplayName("TC26 - changing the data after createSave does not change the save")
+    void tc26_createSaveWithData_copiesTheData() throws Exception {
+        // arrange
+        DataManager manager = DataManager.getInstance();
+        JsonObject data = sampleGameData();
+        int id = manager.createSave(data);
+
+        // act
+        data.addProperty("capitolo", 99);
+        manager.selectSave(id);
+
+        // assert
+        assertEquals(1, readSaveFile(id).get("capitolo").getAsInt());
+    }
+
+    @Test
+    @DisplayName("TC27 - id and lastUsed in the data are replaced by the DataManager")
+    void tc27_createSaveWithData_assignsIdAndLastUsed() throws Exception {
+        // arrange
+        DataManager manager = DataManager.getInstance();
+        JsonObject data = sampleGameData();
+        data.addProperty("id", 42);
+        data.addProperty("lastUsed", 1000);
+
+        // act
+        int id = manager.createSave(data);
+
+        // assert
+        assertEquals(0, id);
+        JsonObject file = readSaveFile(id);
+        assertEquals(0, file.get("id").getAsInt());
+        assertEquals(0, file.get("lastUsed").getAsInt());
     }
 }
