@@ -31,8 +31,4 @@ dependencies {
     implementation "org.jmonkeyengine:jme3-lwjgl3:$jmeVersion"
 }
 
-apply from: rootProject.file('gradle/libs/desktop-assets.gradle')
-apply from: rootProject.file('gradle/libs/verified-download.gradle')
 tasks.register('releaseDesktop', io.github.javapackager.gradle.PackageTask)
-apply from: rootProject.file('gradle/libs/desktop-release.gradle')
-apply from: rootProject.file('gradle/libs/windows-proton.gradle')

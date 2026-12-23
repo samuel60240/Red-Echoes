@@ -1,6 +1,7 @@
 package com.redechoes.memory.datamanager;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -15,17 +16,26 @@ import java.util.TreeMap;
 
 public class DataManager {
 
+    // Nomi dei campi dentro ogni file save_<id>.json
+    private static final String FIELD_ID = "id";
+    private static final String FIELD_LAST_USED = "lastUsed";
+    private static final String OLD_FIELD_SEQUENCE = "sequence"; // nome usato dai file vecchi
+
     private static DataManager instance;
     private static Path saveDirectory;
-    private final Map<Integer,JsonObject> saves = new TreeMap<>();
+
+    private final Map<Integer, JsonObject> saves = new TreeMap<>();
     private final Gson gson = new Gson();
-    private int nextId = 0;
-    private int nextSequence = 0;
-    private int currentSave = -1;
+
+    private int nextId = 0;        // id da dare al prossimo salvataggio NUOVO
+    private int nextSequence = 0;  // valore da scrivere in "lastUsed" al prossimo uso
+    private int currentSave = -1;  // -1 = nessun salvataggio selezionato
 
     private DataManager() {
         loadFromDisk();
     }
+
+    // ---------- Caricamento all'avvio ----------
 
     private void loadFromDisk() {
         if (saveDirectory == null || !Files.isDirectory(saveDirectory)) {
@@ -36,15 +46,21 @@ public class DataManager {
 
         try (DirectoryStream<Path> files = Files.newDirectoryStream(saveDirectory, "save_*.json")) {
             for (Path file : files) {
-                String name = file.getFileName().toString();          // "save_12.json"
-                int id = Integer.parseInt(name.substring(5, name.length() - 5));
+                JsonObject data;
+                try {
+                    data = JsonParser.parseString(new SaveFileManager(file).read()).getAsJsonObject();
+                } catch (RuntimeException e) {
+                    continue; // file illeggibile o non JSON: lo salto
+                }
+                if (!data.has(FIELD_ID)) {
+                    continue; // non è un nostro salvataggio
+                }
+                int id = data.get(FIELD_ID).getAsInt();
+                int lastUsed = readLastUsed(data);
 
-                String json = new SaveFileManager(file).read();
-                JsonObject data = JsonParser.parseString(json).getAsJsonObject();
                 saves.put(id, data);
-
                 maxId = Math.max(maxId, id);
-                maxSequence = Math.max(maxSequence, data.get("sequence").getAsInt());
+                maxSequence = Math.max(maxSequence, lastUsed);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -52,6 +68,12 @@ public class DataManager {
 
         nextId = maxId + 1;
         nextSequence = maxSequence + 1;
+    }
+
+    /** Legge "lastUsed"; accetta anche il vecchio campo "sequence"; -1 se manca. */
+    private static int readLastUsed(JsonObject data) {
+        JsonElement value = data.has(FIELD_LAST_USED) ? data.get(FIELD_LAST_USED) : data.get(OLD_FIELD_SEQUENCE);
+        return value == null ? -1 : value.getAsInt();
     }
 
     // ---------- Singleton (TC01, TC02) ----------
@@ -64,19 +86,20 @@ public class DataManager {
     }
 
     public static void reset() {
-        instance=null;
+        instance = null;
     }
 
     public static void setSaveDirectory(Path dir) {
-        saveDirectory=dir;
+        saveDirectory = dir;
     }
+
+    // ---------- Consultazione ----------
 
     public List<Integer> listSaves() {
         return List.copyOf(saves.keySet());
     }
 
     public int getSaveCount() {
-
         return saves.size();
     }
 
@@ -84,81 +107,90 @@ public class DataManager {
         return saves.containsKey(id);
     }
 
-    public int createSave() {
-        int id = nextId;
-
-        JsonObject data = new JsonObject();
-        data.addProperty("id", id);
-        data.addProperty("sequence", nextSequence);
-
-        Path file = saveDirectory.resolve("save_" + id + ".json");
-        if (!new SaveFileManager(file).write(gson.toJson(data))) {
-            throw new UncheckedIOException(new IOException("Cannot write " + file));
-        }
-
-        saves.put(id, data);
-        nextId++;
-        nextSequence++;
-        currentSave = id;
-        return id;
-    }
-
-    public void selectSave(int id) {
-        if (!saves.containsKey(id)) {
-            throw new IllegalArgumentException("Save not found: " + id);
-        }
-        currentSave = id;
-    }
-
     public int getCurrentSave() {
         return currentSave;
     }
 
+    // ---------- Operazioni ----------
+
+    public int createSave() {
+        int id = nextId;
+        writeSave(id);          // scrive il file e assegna "lastUsed"
+        nextId++;
+        currentSave = id;
+        return id;
+    }
+
+    /** Seleziona un salvataggio e lo segna come ultimo usato, così Continua lo riprende. */
+    public void selectSave(int id) {
+        if (!saves.containsKey(id)) {
+            throw new IllegalArgumentException("Save not found: " + id);
+        }
+        writeSave(id);
+        currentSave = id;
+    }
+
     public void overwriteSave() {
         if (currentSave == -1) {
-                throw new IllegalStateException("No save selected");
-            }
-        writeSave(currentSave);
-    }
-    private void writeSave(int id) {
-        JsonObject data = new JsonObject();
-        data.addProperty("id", id);
-        data.addProperty("sequence", nextSequence);
-
-        Path file = saveDirectory.resolve("save_" + id + ".json");
-        if (!new SaveFileManager(file).write(gson.toJson(data))) {
-            throw new UncheckedIOException(new IOException("Cannot write " + file));
+            throw new IllegalStateException("No save selected");
         }
-
-        saves.put(id, data);
-        nextSequence++;
+        writeSave(currentSave);
     }
 
     public void deleteSave(int id) {
-        if(!exists(id)){
+        if (!exists(id)) {
             throw new IllegalArgumentException("Save not found: " + id);
         }
-        Path file = saveDirectory.resolve("save_" + id + ".json");
+        Path file = fileOf(id);
         if (!new SaveFileManager(file).delete() && Files.exists(file)) {
             throw new UncheckedIOException(new IOException("Cannot delete " + file));
         }
-
-
         saves.remove(id);
-        if(currentSave==id) currentSave= -1;
+        if (currentSave == id) {
+            currentSave = -1;
+        }
     }
 
+    /** Seleziona il salvataggio usato per ultimo; -1 se non ce ne sono. */
     public void loadLastSave() {
         int lastId = -1;
         int lastSequence = -1;
 
         for (Map.Entry<Integer, JsonObject> entry : saves.entrySet()) {
-            int sequence = entry.getValue().get("sequence").getAsInt();
-            if (sequence > lastSequence) {
-                lastSequence = sequence;
+            int lastUsed = readLastUsed(entry.getValue());
+            if (lastUsed > lastSequence) {
+                lastSequence = lastUsed;
                 lastId = entry.getKey();
             }
         }
         currentSave = lastId;
+    }
+
+    // ---------- Supporto ----------
+
+    /**
+     * Scrive il salvataggio su disco con un nuovo valore di "lastUsed".
+     * Parte dai dati che il salvataggio ha già, così non perde nulla.
+     * La memoria cambia solo se la scrittura riesce.
+     */
+    private void writeSave(int id) {
+        JsonObject existing = saves.get(id);
+        JsonObject data = existing == null ? new JsonObject() : existing.deepCopy();
+        data.addProperty(FIELD_ID, id);
+        data.addProperty(FIELD_LAST_USED, nextSequence);
+
+        Path file = fileOf(id);
+        if (!new SaveFileManager(file).write(gson.toJson(data))) {
+            throw new UncheckedIOException(new IOException("Cannot write " + file));
+        }
+        saves.put(id, data);
+        nextSequence++;
+    }
+
+    private Path fileOf(int id) {
+        if (saveDirectory == null) {
+            throw new IllegalStateException("Save directory not set: call setSaveDirectory first");
+        }
+        return saveDirectory.resolve("save_" + id + ".json");
     }
 }
