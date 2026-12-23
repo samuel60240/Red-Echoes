@@ -1,4 +1,4 @@
-package com.redechoes.menu.function.newGame;
+package com.redechoes.game;
 
 import static org.junit.jupiter.api.Assertions.*;
 

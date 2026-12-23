@@ -1,4 +1,4 @@
-package com.redechoes.menu.function.newGame;
+package com.redechoes.game;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;

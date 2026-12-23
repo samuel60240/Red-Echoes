@@ -1,4 +1,4 @@
-package com.redechoes.menu.function.newGame;
+package com.redechoes.game;
 
 import com.jme3.math.Vector3f;
 

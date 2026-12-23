@@ -1,4 +1,4 @@
-package com.redechoes.menu.function.newGame;
+package com.redechoes.game;
 
 /** Starts the game world from a GameState. Not final: tests replace it with a fake subclass. */
 public class WorldInitializer {
