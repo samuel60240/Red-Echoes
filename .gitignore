@@ -18,5 +18,10 @@ target/
 Thumbs.db
 .gradle/
 *.blend
-gradle/
+/gradle/*
+!/gradle/wrapper/
+!/gradle/java-format.gradle
 /options/
+
+# Salvataggi delle partite (creati quando si gioca)
+saves/

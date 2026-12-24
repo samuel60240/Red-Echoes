@@ -95,6 +95,71 @@ public class SaveFileManagerTest {
         assertTrue(Files.isDirectory(file));
     }
 
+    // ---------- atomic write ----------
+
+    @Test
+    @DisplayName("SF11 - write replaces a temporary file left by a crash")
+    void sf11_write_replacesLeftoverTempFile() throws IOException {
+        // arrange
+        Path temp = dir.resolve("save_0.json.tmp");
+        Files.writeString(temp, "{\"id\":");
+
+        // act
+        boolean result = manager.write("{\"id\":0}");
+
+        // assert
+        assertTrue(result);
+        assertEquals("{\"id\":0}", Files.readString(file));
+        assertFalse(Files.exists(temp));
+    }
+
+    @Test
+    @DisplayName("SF12 - a failed write keeps the previous content")
+    void sf12_write_keepsPreviousContentOnFailure() throws IOException {
+        // arrange: the temporary path is a non-empty directory, so it can be neither written nor deleted
+        Files.writeString(file, "old");
+        Path temp = Files.createDirectory(dir.resolve("save_0.json.tmp"));
+        Files.writeString(temp.resolve("blocker.txt"), "x");
+
+        // act
+        boolean result = assertDoesNotThrow(() -> manager.write("new"));
+
+        // assert
+        assertFalse(result);
+        assertEquals("old", Files.readString(file));
+    }
+
+    @Test
+    @DisplayName("SF13 - a failed replacement leaves no temporary file behind")
+    void sf13_write_deletesTempFileWhenReplacementFails() throws IOException {
+        // arrange: the target path is a non-empty directory, so it cannot be replaced
+        Files.createDirectory(file);
+        Files.writeString(file.resolve("blocker.txt"), "x");
+
+        // act
+        boolean result = manager.write("{}");
+
+        // assert
+        assertFalse(result);
+        assertFalse(Files.exists(dir.resolve("save_0.json.tmp")));
+    }
+
+    @Test
+    @DisplayName("SF14 - write returns false when the parent path is a regular file")
+    void sf14_write_returnsFalseWhenParentIsAFile() throws IOException {
+        // arrange
+        Path parent = dir.resolve("saves");
+        Files.writeString(parent, "x");
+        SaveFileManager blockedManager = new SaveFileManager(parent.resolve("save_0.json"));
+
+        // act
+        boolean result = blockedManager.write("{}");
+
+        // assert
+        assertFalse(result);
+        assertEquals("x", Files.readString(parent));
+    }
+
     // ---------- read ----------
 
     @Test

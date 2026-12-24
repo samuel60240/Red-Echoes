@@ -10,15 +10,21 @@ import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
+/** Not thread-safe: use it only from the game thread. */
 public class DataManager {
 
     // Nomi dei campi dentro ogni file save_<id>.json
     private static final String FIELD_ID = "id";
     private static final String FIELD_LAST_USED = "lastUsed";
+    private static final String FIELD_SAVED_AT = "savedAt"; // UTC, only shown to the player: the order is lastUsed
     private static final String OLD_FIELD_SEQUENCE = "sequence"; // nome usato dai file vecchi
 
     private static DataManager instance;
@@ -99,6 +105,12 @@ public class DataManager {
         return List.copyOf(saves.keySet());
     }
 
+    /** Returns the ids starting from the last used save. */
+    public List<Integer> listSavesByLastUse() {
+        Comparator<Integer> byLastUse = Comparator.comparingInt(id -> readLastUsed(saves.get(id)));
+        return saves.keySet().stream().sorted(byLastUse.reversed()).toList();
+    }
+
     public int getSaveCount() {
         return saves.size();
     }
@@ -111,6 +123,29 @@ public class DataManager {
         return currentSave;
     }
 
+    /** Returns a copy of the save data: changing it does not change the save. */
+    public JsonObject getSaveData(int id) {
+        if (!exists(id)) {
+            throw new IllegalArgumentException("Save not found: " + id);
+        }
+        return saves.get(id).deepCopy();
+    }
+
+    /** Returns the id of the last used save without selecting it; -1 if there are no saves. */
+    public int findLastSave() {
+        int lastId = -1;
+        int lastSequence = -1;
+
+        for (Map.Entry<Integer, JsonObject> entry : saves.entrySet()) {
+            int lastUsed = readLastUsed(entry.getValue());
+            if (lastUsed > lastSequence) {
+                lastSequence = lastUsed;
+                lastId = entry.getKey();
+            }
+        }
+        return lastId;
+    }
+
     // ---------- Operazioni ----------
 
     /** Crea un salvataggio vuoto (senza dati di partita). */
@@ -121,14 +156,14 @@ public class DataManager {
     /**
      * Crea un nuovo salvataggio con i dati della partita e lo rende quello corrente.
      * I dati vengono copiati: modificarli dopo non cambia il salvataggio.
-     * "id" e "lastUsed" li assegna sempre il DataManager.
+     * "id", "lastUsed" e "savedAt" li assegna sempre il DataManager.
      */
     public int createSave(JsonObject data) {
         if (data == null) {
             throw new IllegalArgumentException("data must not be null");
         }
         int id = nextId;
-        writeSave(id, data.deepCopy());
+        writeSave(id, withDate(data));
         nextId++;
         currentSave = id;
         return id;
@@ -147,7 +182,58 @@ public class DataManager {
         if (currentSave == -1) {
             throw new IllegalStateException("No save selected");
         }
-        writeSave(currentSave);
+        writeSave(currentSave, withDate(saves.get(currentSave)));
+    }
+
+    /**
+     * Replaces the game data of the current save. The data is copied.
+     * "id", "lastUsed" and "savedAt" are always assigned by the DataManager.
+     */
+    public void overwriteSave(JsonObject data) {
+        if (data == null) {
+            throw new IllegalArgumentException("data must not be null");
+        }
+        if (currentSave == -1) {
+            throw new IllegalStateException("No save selected");
+        }
+        writeSave(currentSave, withDate(data));
+    }
+
+    /**
+     * Like {@link #overwriteSave(JsonObject)}, but the file is written by fileThread.
+     * Only the write runs there: everything else, completeSave included, belongs to the caller's thread.
+     */
+    public PendingSave overwriteSave(JsonObject data, Executor fileThread) {
+        if (data == null) {
+            throw new IllegalArgumentException("data must not be null");
+        }
+        if (currentSave == -1) {
+            throw new IllegalStateException("No save selected");
+        }
+        JsonObject copy = withDate(data);
+        copy.addProperty(FIELD_ID, currentSave);
+        copy.addProperty(FIELD_LAST_USED, nextSequence);
+        nextSequence++;
+        SaveFileManager file = new SaveFileManager(fileOf(currentSave));
+        String content = gson.toJson(copy);
+        return new PendingSave(currentSave, copy,
+                CompletableFuture.supplyAsync(() -> file.write(content), fileThread));
+    }
+
+    /**
+     * Ends a save written in another thread: the data in memory changes only if the write succeeded.
+     *
+     * @return false if the write failed
+     */
+    public boolean completeSave(PendingSave save) {
+        if (!save.isDone()) {
+            throw new IllegalStateException("The save is still being written");
+        }
+        if (!save.isWritten()) {
+            return false;
+        }
+        saves.put(save.id(), save.data());
+        return true;
     }
 
     public void deleteSave(int id) {
@@ -166,17 +252,7 @@ public class DataManager {
 
     /** Seleziona il salvataggio usato per ultimo; -1 se non ce ne sono. */
     public void loadLastSave() {
-        int lastId = -1;
-        int lastSequence = -1;
-
-        for (Map.Entry<Integer, JsonObject> entry : saves.entrySet()) {
-            int lastUsed = readLastUsed(entry.getValue());
-            if (lastUsed > lastSequence) {
-                lastSequence = lastUsed;
-                lastId = entry.getKey();
-            }
-        }
-        currentSave = lastId;
+        currentSave = findLastSave();
     }
 
     // ---------- Supporto ----------
@@ -202,6 +278,13 @@ public class DataManager {
         }
         saves.put(id, data);
         nextSequence++;
+    }
+
+    /** Returns a copy of the data with the current date. Not used by selectSave: loading is not saving. */
+    private static JsonObject withDate(JsonObject data) {
+        JsonObject copy = data.deepCopy();
+        copy.addProperty(FIELD_SAVED_AT, Instant.now().toString());
+        return copy;
     }
 
     private Path fileOf(int id) {

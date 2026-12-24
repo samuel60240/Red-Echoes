@@ -4,7 +4,9 @@ import java.nio.file.Path;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 public class SaveFileManager {
 
@@ -16,16 +18,38 @@ public class SaveFileManager {
         this.tempFile = saveFile.resolveSibling(saveFile.getFileName() + ".tmp");
     }
 
+    /**
+     * Writes the content to a temporary file, then moves it onto the save file.
+     * If any step fails, returns false and the previous save file is left untouched.
+     */
     public boolean write(String content) {
         try {
             Path parent = saveFile.getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Files.writeString(saveFile, content);
+            Files.writeString(tempFile, content);
+            replaceSaveFile();
             return true;
         } catch (IOException e) {
+            deleteTempFile();
             return false;
+        }
+    }
+
+    private void replaceSaveFile() throws IOException {
+        try {
+            Files.move(tempFile, saveFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tempFile, saveFile, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private void deleteTempFile() {
+        try {
+            Files.deleteIfExists(tempFile);
+        } catch (IOException e) {
+            // Ignored: write() already reports the failure by returning false
         }
     }
 
