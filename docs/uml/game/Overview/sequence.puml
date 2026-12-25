@@ -1,0 +1,129 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+actor Utente
+participant "Menu\n<<View>>" as Menu
+participant "GameFacade\n<<Controller>>" as GF
+participant "DataManager\n<<Model>>" as DM
+participant "WorldInitializer\n<<Controller>>" as WI
+participant "MenuState\n<<Controller>>" as MS
+participant "InGameState\n<<Controller>>" as IGS
+participant "AreaController\n<<Controller>>" as AC
+participant "WorldView\n<<View>>" as WV
+participant "GameSession\n<<Model>>" as S
+participant "SaveController\n<<Controller>>" as SC
+participant "HudState\n<<View>>" as HUD
+
+== 1. Scelta nel menu ==
+
+alt New Game
+    Utente -> Menu : click "New Game"
+    Menu -> GF : newGame()
+    GF -> GF : new GameState.Builder().build()
+    GF -> DM : createSave(data)
+else Continua
+    Utente -> Menu : click "Continue"
+    Menu -> GF : continueGame()
+    GF -> DM : findLastSave()
+    DM --> GF : id
+    GF -> DM : getSaveData(id)
+    DM --> GF : data
+    GF -> GF : fromJson(data) : GameState
+    GF -> DM : selectSave(id)
+else Carica
+    Utente -> Menu : scelta di un salvataggio
+    Menu -> GF : loadGame(id)
+    GF -> DM : getSaveData(id)
+    DM --> GF : data
+    GF -> GF : fromJson(data) : GameState
+    GF -> DM : selectSave(id)
+    note right of DM
+      Selezionato solo dopo una lettura riuscita
+    end note
+end
+
+break nessun salvataggio, dati non validi o errore di I/O
+    GF --> Menu : false
+    note right of GF
+      Il mondo non parte e il menu resta attivo
+    end note
+end
+
+== 2. Avvio della partita ==
+
+GF -> WI : init(state)
+WI -> S ** : new GameSession(state)
+WI -> IGS : startGame(session)
+note right of IGS
+  Attiva fisica, input, HUD e salvataggio
+end note
+IGS -> AC : enterArea(area del GameState)
+AC -> WV : showArea(area)
+WV --> AC : nodo dell'area
+AC -> AC : trova gli oggetti marcati (MapScanner)\ne attacca i Control (MarkerBehaviourFactory)
+AC -> WV : bindObject(id, oggetto)
+AC -> S : getObjectState(id)
+S --> AC : stato salvato, se presente
+note right of AC
+  Gli oggetti già raccolti o aperti
+  vengono riportati al loro stato
+end note
+IGS -> IGS : mette il giocatore nella posizione salvata
+WI -> MS : setEnabled(false)
+MS -> Menu : close()
+GF --> Menu : true
+
+== 3. Raccolta di un oggetto ==
+
+Utente -> IGS : tasto E sull'oggetto puntato
+note right of IGS
+  InteractionState → Interactable.interact(session)
+end note
+IGS -> S : collect(id)
+S -> WV : onObjectChanged(id, stato)
+WV -> WV : nasconde l'oggetto
+S -> SC : onObjectChanged(id, stato)
+
+== 4. Salvataggio ==
+
+note over S, SC
+  Parte da una raccolta, da un checkpoint
+  (onCheckpointReached) o dalla richiesta
+  del giocatore (requestSave)
+end note
+SC -> S : toGameState()
+S --> SC : state (copia immutabile)
+SC ->> GF : saveGame(state)
+note right of GF
+  Eseguito nel thread di scrittura
+end note
+GF -> DM : overwriteSave(data)
+GF -->> SC : esito
+SC -> SC : update(tpf) legge l'esito\nnel thread di gioco
+SC -> HUD : showMessage(esito)
+
+== 5. Passaggio a un'altra area ==
+
+Utente -> IGS : entra in una zona di passaggio
+note right of IGS
+  TriggerControl
+end note
+IGS -> S : enterArea(area, position)
+note right of S
+  Area e posizione cambiano insieme: un
+  salvataggio non può contenerle discordanti
+end note
+S -> AC : onAreaChanged(area)
+AC -> AC : leaveArea()
+note right of AC
+  Toglie la vecchia area anche dal PhysicsSpace
+end note
+AC -> WV : clear()
+AC -> WV : showArea(area)
+WV --> AC : nodo dell'area
+AC -> AC : ripete la preparazione del punto 2
+
+@enduml

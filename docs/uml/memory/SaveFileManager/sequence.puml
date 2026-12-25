@@ -1,0 +1,61 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+participant "DataManager\n<<Singleton>>" as DM
+participant "SaveFileManager" as SFM
+participant "Files\n<<Library>>" as F
+
+== 1. Scrittura del file temporaneo ==
+
+DM -> SFM : write(content)
+activate SFM
+SFM -> F : createDirectories(cartella)
+SFM -> F : writeString(tempFile, content)
+note right of F
+  Se il gioco si chiude qui, saveFile
+  contiene ancora il salvataggio precedente
+end note
+
+== 2. Sostituzione del salvataggio ==
+
+alt scrittura del file temporaneo riuscita
+    SFM -> SFM : replaceSaveFile()
+    activate SFM
+    SFM -> F : move(tempFile, saveFile, ATOMIC_MOVE, REPLACE_EXISTING)
+    opt AtomicMoveNotSupportedException
+        SFM -> F : move(tempFile, saveFile, REPLACE_EXISTING)
+    end
+    deactivate SFM
+end
+
+== 3. Esito ==
+
+alt nessun errore
+    SFM --> DM : true
+else IOException in uno dei passi precedenti
+    SFM -> SFM : deleteTempFile()
+    activate SFM
+    SFM -> F : deleteIfExists(tempFile)
+    note right of F
+      Un errore qui viene ignorato
+    end note
+    deactivate SFM
+    SFM --> DM : false
+    note right of SFM
+      saveFile non è stato modificato
+    end note
+end
+deactivate SFM
+
+== 4. Avvio dopo un arresto improvviso ==
+
+DM -> DM : loadFromDisk()
+activate DM
+DM -> F : newDirectoryStream(saveDirectory, "save_*.json")
+F --> DM : solo i salvataggi, non i .tmp
+deactivate DM
+
+@enduml

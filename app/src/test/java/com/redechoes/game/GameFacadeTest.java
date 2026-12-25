@@ -165,4 +165,21 @@ public class GameFacadeTest {
         assertEquals(0, world.calls);
         assertEquals(0, DataManager.getInstance().getSaveCount());
     }
+
+    @Test
+    @DisplayName("TC08 - if the save directory is not set, newGame() returns false and the world is not started")
+    void tc08_saveDirectoryNotSet_returnsFalseAndWorldNotStarted() {
+        // arrange
+        DataManager.reset();
+        DataManager.setSaveDirectory(null);
+        GameFacade facade = newFacade();
+
+        // act
+        boolean result = assertDoesNotThrow(facade::newGame);
+
+        // assert
+        assertFalse(result);
+        assertEquals(0, world.calls);
+        assertEquals(0, DataManager.getInstance().getSaveCount());
+    }
 }
