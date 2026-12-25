@@ -1,4 +1,4 @@
-package com.redechoes.game;
+package com.redechoes.game.model;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -174,5 +174,42 @@ public class GameStateTest {
         assertEquals(original.getInventario(), copy.getInventario());
         assertEquals(original.getCapitolo(), copy.getCapitolo());
         assertEquals(original.getIndizi(), copy.getIndizi());
+    }
+
+    // ---------- Area ----------
+
+    @Test
+    @DisplayName("TC11 - the default area is OPEN_WORLD")
+    void tc11_build_defaultAreaIsOpenWorld() {
+        // act
+        GameState state = new GameState.Builder().build();
+
+        // assert
+        assertEquals(Area.OPEN_WORLD, state.getArea());
+    }
+
+    @Test
+    @DisplayName("TC12 - the area is stored in the JSON as a string and read back unchanged")
+    void tc12_area_isStoredAsString() {
+        // arrange
+        GameState original = new GameState.Builder().area(Area.LABORATORY).build();
+
+        // act
+        JsonObject json = gson.toJsonTree(original).getAsJsonObject();
+        GameState copy = gson.fromJson(json, GameState.class);
+
+        // assert
+        assertEquals("LABORATORY", json.get("area").getAsString());
+        assertEquals(Area.LABORATORY, copy.getArea());
+    }
+
+    @Test
+    @DisplayName("TC13 - a null area is rejected")
+    void tc13_area_rejectsNull() {
+        // arrange
+        GameState.Builder builder = new GameState.Builder();
+
+        // act + assert
+        assertThrows(IllegalArgumentException.class, () -> builder.area(null));
     }
 }
