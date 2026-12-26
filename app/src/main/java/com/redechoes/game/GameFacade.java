@@ -21,15 +21,16 @@ public class GameFacade {
     /**
      * Creates a save with the default state and starts the world.
      *
-     * @return false if the save cannot be written; in that case the world is not started
+     * @return false if the save cannot be created (I/O error or save directory not set);
+     *         in that case the world is not started
      */
     public boolean newGame() {
         GameState state = new GameState.Builder().build();
         JsonObject data = gson.toJsonTree(state).getAsJsonObject();
         try {
             dataManager.createSave(data);
-        } catch (UncheckedIOException e) {
-            return false;
+        } catch (UncheckedIOException | IllegalStateException e) {
+            return false; // save failed (I/O or directory not set): the world does not start
         }
         worldInitializer.init(state);
         return true;
