@@ -9,10 +9,12 @@ import com.jme3.app.Application;
 import com.jme3.app.state.AppState;
 import com.jme3.app.state.AppStateManager;
 import com.jme3.asset.DesktopAssetManager;
+import com.jme3.bullet.BulletAppState;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 import com.redechoes.game.model.Area;
 import com.redechoes.game.model.GameState;
+import com.redechoes.game.view.PlayerCamera;
 import com.redechoes.game.view.WorldView;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,13 +30,21 @@ public class WorldInitializerTest {
     @BeforeEach
     void setUp() {
         menuState = mock(AppState.class);
-        inGameState = new InGameState(new WorldView(new Node("root"), new DesktopAssetManager(true)));
+        BulletAppState physics = new BulletAppState();
+        physics.setEnabled(false);
+        inGameState = new InGameState(
+                new WorldView(new Node("root"), new DesktopAssetManager(true)),
+                physics,
+                new PlayerCamera(new Camera(640, 480)),
+                new FakeMouseCursor(),
+                new KeyBindings());
         worldInitializer = new WorldInitializer(menuState, inGameState);
 
         Application app = mock(Application.class);
-        when(app.getCamera()).thenReturn(new Camera(640, 480));
+        when(app.getInputManager()).thenReturn(new FakeKeyInput().newInputManager());
         AppStateManager stateManager = new AppStateManager(app);
-        stateManager.attach(inGameState);
+        when(app.getStateManager()).thenReturn(stateManager);
+        stateManager.attachAll(physics, inGameState);
         stateManager.update(0f);
     }
 

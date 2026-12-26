@@ -24,6 +24,9 @@ public class PlayerControl extends AbstractControl implements ActionListener, An
     private static final float WALK_SPEED = 4f;
     private static final float MAX_PITCH = 85f * FastMath.DEG_TO_RAD;
 
+    /** Radians for each unit of mouse movement (jME: 1024 pixels). */
+    private static final float MOUSE_SENSITIVITY = 1f;
+
     private final BetterCharacterControl character;
     private final PlayerCamera camera;
     private final GameSession session;
@@ -55,11 +58,12 @@ public class PlayerControl extends AbstractControl implements ActionListener, An
         if (!isEnabled()) {
             return;
         }
+        float angle = value * MOUSE_SENSITIVITY;
         switch (GameAction.valueOf(name)) {
-            case LOOK_LEFT -> yaw += value;
-            case LOOK_RIGHT -> yaw -= value;
-            case LOOK_UP -> pitch = Math.min(pitch + value, MAX_PITCH);
-            case LOOK_DOWN -> pitch = Math.max(pitch - value, -MAX_PITCH);
+            case LOOK_LEFT -> yaw += angle;
+            case LOOK_RIGHT -> yaw -= angle;
+            case LOOK_UP -> pitch = Math.min(pitch + angle, MAX_PITCH);
+            case LOOK_DOWN -> pitch = Math.max(pitch - angle, -MAX_PITCH);
             default -> { } // the other actions are not analog
         }
     }
