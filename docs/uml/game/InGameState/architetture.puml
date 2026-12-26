@@ -215,12 +215,7 @@ note bottom of InGameState
   a terra, all'altezza EYE_HEIGHT. Dal passo 2 la
   posiziona PlayerCamera, dove sta EYE_HEIGHT:
   vedi Player/architetture.puml.
-  La telecamera guarda in avanti (-Z): nel menu il mouse
-  la ruota già, quindi senza questo la partita
-  potrebbe iniziare guardando altrove.
-
-  Da fare al passo 2: quando il menu è attivo la flyCam
-  va disattivata e il cursore deve restare visibile.
+  Anche giocatore, cursore e pausa sono descritti lì.
 
   onDisable() chiama WorldView.clear().
   AreaController entra al passo 3, insieme

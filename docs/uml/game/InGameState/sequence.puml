@@ -14,6 +14,7 @@ participant "MenuState\n<<Controller>>" as MS
 participant "InGameState\n<<Controller>>" as IGS
 participant "GameSession\n<<Model>>" as S
 participant "WorldView\n<<View>>" as WV
+participant "PlayerCamera\n<<View>>" as CAM
 
 == 1. Avvio dell'applicazione ==
 
@@ -71,7 +72,11 @@ WV --> IGS : nodo dell'area
 IGS -> IGS : setEnabled(true)
 IGS -> S : getPosition()
 S --> IGS : posizione
-IGS -> IGS : posiziona la telecamera\nalla posizione + EYE_HEIGHT
+IGS -> CAM : place(posizione, yaw, pitch)
+note right of CAM
+  Tramite PlayerControl, a ogni frame:
+  vedi Player/sequence.puml
+end note
 WI -> MS : setEnabled(false)
 MS -> Menu : close()
 GF --> Menu : true
