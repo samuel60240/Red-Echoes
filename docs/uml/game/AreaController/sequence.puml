@@ -1,0 +1,89 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+participant "InGameState\n<<Controller>>" as IGS
+participant "DoorControl\n<<Controller>>" as D
+participant "AreaController\n<<Controller>>" as AC
+participant "MapScanner\n<<Controller>>" as MS
+participant "MarkerParser\n<<Controller>>" as MP
+participant "MarkerBehaviour\nFactory\n<<Controller>>" as F
+participant "PlayerControl\n<<Controller>>" as PC
+participant "BulletAppState\n<<Library>>" as B
+participant "GameSession\n<<Model>>" as S
+participant "WorldView\n<<View>>" as WV
+
+== 1. Ingresso nell'area all'inizio della partita ==
+
+IGS -> AC : enterArea(session, player)
+AC -> S : getArea()
+S --> AC : area
+AC -> WV : loadArea(area)
+WV --> AC : nodo dell'area, non ancora visibile
+AC -> MS : scan(nodo)
+loop ogni oggetto dell'area
+    MS -> MP : parse(nome, proprietà)
+    MP --> MS : MarkerInfo, oppure vuoto
+end
+note right of MP
+  Marcatore non valido o id doppio:
+  avviso nel log e oggetto ignorato
+end note
+MS --> AC : oggetti marcati
+AC -> WV : showArea(nodo)
+AC -> B : aggiunge il corpo statico dell'area
+loop ogni oggetto marcato
+    AC -> F : attach(marker, oggetto)
+    F -> D ** : crea il Control della porta
+end
+note over IGS, AC
+  Il giocatore parte da GameSession.getPosition(),
+  come al passo 2
+end note
+
+== 2. Cambio di area ==
+
+note over D
+  interact(session), chiamato quando il
+  giocatore preme E sulla porta
+  (vedi Interaction)
+end note
+D -> AC : changeArea(area, arrivalId)
+AC -> WV : loadArea(area)
+WV --> AC : nuovo nodo, non ancora visibile
+AC -> MS : scan(nuovo nodo)
+MS --> AC : oggetti marcati
+
+alt punto di arrivo trovato
+    AC -> B : toglie il corpo della vecchia area
+    AC -> WV : showArea(nuovo nodo)
+    note right of WV
+      Sostituisce la vecchia area,
+      il giocatore resta nella scena
+    end note
+    AC -> B : aggiunge il corpo della nuova area
+    AC -> F : attach(...) per ogni oggetto marcato
+    AC -> S : enterArea(area, posizione di arrivo)
+    AC -> PC : moveTo(posizione di arrivo)
+    PC -> B : warp(posizione)
+    opt il punto di arrivo ha il parametro yaw
+        AC -> PC : turnTo(yaw)
+    end
+    AC --> D : true
+else punto di arrivo mancante
+    note over AC
+      Avviso nel log. La vecchia area
+      non è stata toccata
+    end note
+    AC --> D : false
+end
+
+== 3. Fine della partita ==
+
+IGS -> AC : leaveArea()
+AC -> B : toglie il corpo dell'area
+AC -> WV : clear()
+
+@enduml
