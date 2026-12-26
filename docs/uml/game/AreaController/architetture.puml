@@ -3,11 +3,7 @@ hide empty members
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 14
-skinparam class {
-  BackgroundColor #FFFFFF
-  BorderColor #8B1E1E
-  ArrowColor #8B1E1E
-}
+
 
 ' ===== Librerie =====
 class BulletAppState <<Library>> {
