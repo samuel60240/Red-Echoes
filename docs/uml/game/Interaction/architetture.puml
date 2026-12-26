@@ -1,0 +1,225 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
+
+' ===== Controller =====
+class InGameState <<Controller>> <<AppState>> {
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  + setPaused(paused : boolean) : void
+  # onEnable() : void
+  # onDisable() : void
+}
+
+class InteractionState <<Controller>> <<AppState>> {
+  - {static} MAX_DISTANCE : float = 2.5
+  + InteractionState(worldView : WorldView, camera : PlayerCamera,\n  hud : HudState, keys : KeyBindings)
+  + start(session : GameSession) : void
+  + interact() : void
+  + update(tpf : float) : void
+  # onEnable() : void
+  # onDisable() : void
+}
+
+interface Interactable <<Controller>> <<Control>> {
+  + getPrompt() : String
+  + interact(session : GameSession) : void
+}
+
+class DoorControl <<Controller>> <<Control>> {
+  + DoorControl(marker : MarkerInfo, changeArea : BiConsumer<Area, String>)
+}
+
+class CollectibleControl <<Controller>> <<Control>> {
+  + CollectibleControl(marker : MarkerInfo, worldView : WorldView, hud : HudState)
+}
+
+class MarkerBehaviourFactory <<Controller>> <<Factory>> {
+  + attach(marker : MarkerInfo, object : Spatial) : void
+}
+
+class AreaController <<Controller>> {
+  + enterArea(session : GameSession, player : PlayerControl) : void
+  + changeArea(area : Area, arrivalId : String) : boolean
+}
+
+class KeyBindings <<Controller>> {
+  + getKeyName(action : GameAction) : String
+}
+
+enum GameAction <<Controller>> {
+  INTERACT
+  ...
+}
+
+' ===== Model =====
+class GameSession <<Model>> {
+  - collected : Set<String>
+  - inventario : List<String>
+  - indizi : List<String>
+  + collect(marker : MarkerInfo) : void
+  + isCollected(key : String) : boolean
+  + toGameState() : GameState
+}
+
+class MarkerInfo <<Model>> <<record>> {
+  + type : MarkerType
+  + id : String
+  + params : Map<String, String>
+  + key(area : Area) : String
+}
+
+enum MarkerType <<Model>> {
+  DOOR
+  ARRIVAL
+  EQUIPMENT
+  CLUE
+  + isCollectible() : boolean
+}
+
+' ===== View =====
+class HudState <<View>> <<AppState>> {
+  - {static} MESSAGE_SECONDS : float = 3
+  + HudState(guiNode : Node)
+  + showPrompt(text : String) : void
+  + hidePrompt() : void
+  + showMessage(text : String) : void
+  + clear() : void
+  + update(tpf : float) : void
+}
+
+class HudTexts <<View>> {
+  + {static} prompt(marker : MarkerInfo) : String
+  + {static} pressKey(keyName : String, prompt : String) : String
+  + {static} collected(type : MarkerType) : String
+}
+
+class WorldView <<View>> {
+  + loadArea(area : Area) : Node
+  + findObject(ray : Ray) : Optional<Spatial>
+  + removeObject(object : Spatial) : void
+}
+
+class PlayerCamera <<View>> {
+  + getViewRay() : Ray
+}
+
+' ===== Relazioni =====
+InGameState --> InteractionState : start(session)\nattiva / disattiva
+InGameState *-- AreaController
+InteractionState --> PlayerCamera : getViewRay()
+InteractionState --> WorldView : findObject(ray)
+InteractionState --> Interactable : getPrompt()\ninteract(session)
+InteractionState --> HudState : attiva / disattiva\nshowPrompt / hidePrompt
+InteractionState ..> HudTexts : pressKey(...)
+InteractionState --> KeyBindings : getKeyName(INTERACT)
+KeyBindings --> GameAction
+Interactable <|.. DoorControl
+Interactable <|.. CollectibleControl
+MarkerBehaviourFactory ..> DoorControl : <<create>>
+MarkerBehaviourFactory ..> CollectibleControl : <<create>>
+AreaController --> MarkerBehaviourFactory : attach(...)
+AreaController --> GameSession : isCollected(chiave)
+DoorControl ..> AreaController : changeArea(...)\ntramite callback
+CollectibleControl ..> GameSession : collect(marker)
+CollectibleControl --> WorldView : removeObject(...)
+CollectibleControl --> HudState : showMessage(...)
+CollectibleControl --> MarkerInfo
+DoorControl ..> HudTexts : prompt(marker)
+CollectibleControl ..> HudTexts : prompt(marker)\ncollected(tipo)
+MarkerInfo --> MarkerType
+
+note bottom of InGameState
+  All'inizio della partita la telecamera va subito
+  nella posizione di partenza. Altrimenti il primo
+  raggio partirebbe da dov'era nella partita
+  precedente, e comparirebbe un "Premi E" sbagliato.
+end note
+
+note bottom of InteractionState
+  A ogni frame cerca l'oggetto puntato: il raggio
+  parte dalla telecamera e si ferma a MAX_DISTANCE
+  (metri). Dall'oggetto colpito risale i genitori
+  fino a trovare un Interactable.
+  Un muro davanti all'oggetto lo copre.
+  interact() cerca di nuovo l'oggetto, così non usa
+  mai un oggetto che non c'è più.
+  Disattivato in pausa e nel menu: con lui si
+  disattiva l'HUD, e il tasto E non fa niente.
+end note
+
+note bottom of HudTexts
+  Unico posto con i testi dell'HUD: al passo 8
+  passeranno nel file delle traduzioni.
+  prompt(): parametro facoltativo "prompt" del
+  marcatore. Se manca o è vuoto, testo del tipo:
+    DOOR       Apri la porta
+    EQUIPMENT  Raccogli l'equipaggiamento
+    CLUE       Raccogli l'indizio
+end note
+
+note bottom of CollectibleControl
+  Parametro obbligatorio: item, cioè che cosa si
+  ottiene. Se manca o è vuoto, il costruttore lancia
+  IllegalArgumentException. MarkerBehaviourFactory la
+  intercetta, scrive l'avviso nel log e lascia
+  l'oggetto senza comportamento.
+end note
+
+note bottom of KeyBindings
+  E = INTERACT. InteractionState chiede qui il nome
+  del tasto da mostrare: se il tasto cambia, cambia anche "Premi E".
+end note
+
+note bottom of HudState
+  Mirino (un punto al centro), "Premi E - testo"
+  e messaggi brevi. Conosce solo testi.
+  Mirino, "Premi E" e messaggi sono NASCOSTI
+  in pausa e nel menu.
+  In pausa il tempo del messaggio si ferma.
+  Le posizioni di mirino e testi si ricalcolano
+  quando cambia la dimensione della finestra,
+  anche dalle opzioni.
+  Da fare al passo 8: font con tutte
+  le lettere accentate.
+end note
+
+note bottom of WorldView
+  findObject() cerca solo nel nodo dell'area. Il
+  giocatore sta fuori da quel nodo: il raggio
+  non può colpirlo.
+  loadArea() prepara i dati di collisione di ogni
+  mesh: la prima ricerca non rallenta il gioco.
+  Oggetti segnaposto: un equipaggiamento vicino
+  alla partenza, un indizio nel laboratorio.
+end note
+
+note bottom of AreaController
+  Prima di mostrare l'area toglie gli oggetti
+  già raccolti: rientrando non ricompaiono.
+  Gli oggetti da raccogliere restano fuori dal corpo
+  fisico dell'area. Altrimenti, una volta raccolti,
+  resterebbe un ostacolo invisibile.
+  Il segno "escludi dalla fisica" va messo su ogni
+  geometria dell'oggetto, non sul nodo che le
+  contiene: jME lo legge solo sulle geometrie.
+end note
+
+note bottom of GameSession
+  Due informazioni separate:
+  - collected: QUALI oggetti sono stati raccolti,
+    con la chiave area + "/" + id;
+  - inventario e indizi: CHE COSA si è ottenuto,
+    dal parametro item del marcatore.
+  collect(): item va nell'inventario (EQUIPMENT) o
+  negli indizi (CLUE). Lo stesso oggetto conta una
+  volta sola; due oggetti possono dare lo stesso item.
+  collected entra nel GameState al passo 5.
+end note
+@enduml
