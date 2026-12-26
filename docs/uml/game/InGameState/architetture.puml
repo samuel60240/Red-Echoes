@@ -14,6 +14,10 @@ class Main {
   + simpleInitApp() : void
 }
 
+interface AppState <<Library>> {
+  + setEnabled(active : boolean) : void
+}
+
 class BaseAppState <<Library>> {
   # initialize(app : Application) : void
   # cleanup(app : Application) : void
@@ -44,7 +48,7 @@ class GameFacade <<Controller>> <<Facade>> {
 }
 
 class WorldInitializer <<Controller>> {
-  + WorldInitializer(menuState : MenuState, inGameState : InGameState)
+  + WorldInitializer(menuState : AppState, inGameState : InGameState)
   # WorldInitializer()
   + init(state : GameState) : void
 }
@@ -56,6 +60,7 @@ class MenuState <<Controller>> <<AppState>> {
 }
 
 class InGameState <<Controller>> <<AppState>> {
+  - {static} EYE_HEIGHT : float = 1.7
   - session : GameSession
   + InGameState(worldView : WorldView)
   + startGame(session : GameSession) : void
@@ -118,6 +123,7 @@ Main ..> GameFacade : <<create>>
 Main ..> MenuState : attach (attivo)
 Main ..> InGameState : attach (disattivato)
 Main ..> WorldView : <<create>>
+AppState <|.. BaseAppState
 BaseAppState <|-- MenuState
 BaseAppState <|-- InGameState
 Screen <|.. Menu
@@ -128,7 +134,7 @@ GameFacade --> WorldInitializer : init(state)
 GameFacade ..> Builder : crea e ricostruisce lo stato
 WorldInitializer ..> GameSession : <<create>>
 WorldInitializer --> InGameState : startGame(session)
-WorldInitializer --> MenuState : setEnabled(false)
+WorldInitializer --> AppState : setEnabled(false)
 InGameState --> GameSession : legge
 InGameState --> WorldView : showArea(area) / clear()
 GameSession --> GameState
@@ -165,8 +171,16 @@ end note
 note bottom of WorldInitializer
   Prima avvia la partita, poi disattiva il menu:
   se l'avvio fallisce il menu è ancora visibile.
+  Riceve lo stato del menu come AppState generico:
+  il gioco non importa niente dal menu. Così la
+  dipendenza va solo dal menu verso il gioco.
   Il costruttore senza parametri serve
   solo ai finti dei test.
+end note
+
+note bottom of MenuState
+  File nuovo in menu.controller, accanto al codice
+  del menu che usa. Da comunicare al collega.
 end note
 
 note bottom of DataManager
@@ -198,8 +212,16 @@ note bottom of Area
 end note
 
 note bottom of InGameState
-  onEnable() mette la telecamera sulla posizione
-  salvata: è provvisoria fino al passo 2.
+  onEnable() mette la telecamera sopra la posizione
+  salvata, che è a terra, all'altezza EYE_HEIGHT.
+  La telecamera guarda in avanti (-Z): nel menu il mouse
+  la ruota già, quindi senza questo la partita
+  potrebbe iniziare guardando altrove.
+  È provvisoria fino al passo 2.
+
+  Da fare al passo 2: quando il menu è attivo la flyCam
+  va disattivata e il cursore deve restare visibile.
+
   onDisable() chiama WorldView.clear().
   AreaController entra al passo 3, insieme
   alla lettura degli oggetti marcati.

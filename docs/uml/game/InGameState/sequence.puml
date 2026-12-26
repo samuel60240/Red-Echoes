@@ -71,7 +71,7 @@ WV --> IGS : nodo dell'area
 IGS -> IGS : setEnabled(true)
 IGS -> S : getPosition()
 S --> IGS : posizione
-IGS -> IGS : posiziona la telecamera
+IGS -> IGS : posiziona la telecamera\nalla posizione + EYE_HEIGHT
 WI -> MS : setEnabled(false)
 MS -> Menu : close()
 GF --> Menu : true
