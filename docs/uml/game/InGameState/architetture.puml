@@ -60,7 +60,6 @@ class MenuState <<Controller>> <<AppState>> {
 }
 
 class InGameState <<Controller>> <<AppState>> {
-  - {static} EYE_HEIGHT : float = 1.7
   - session : GameSession
   + InGameState(worldView : WorldView)
   + startGame(session : GameSession) : void
@@ -212,12 +211,13 @@ note bottom of Area
 end note
 
 note bottom of InGameState
-  onEnable() mette la telecamera sopra la posizione
-  salvata, che è a terra, all'altezza EYE_HEIGHT.
+  La telecamera sta sopra la posizione salvata, che è
+  a terra, all'altezza EYE_HEIGHT. Dal passo 2 la
+  posiziona PlayerCamera, dove sta EYE_HEIGHT:
+  vedi Player/architetture.puml.
   La telecamera guarda in avanti (-Z): nel menu il mouse
   la ruota già, quindi senza questo la partita
   potrebbe iniziare guardando altrove.
-  È provvisoria fino al passo 2.
 
   Da fare al passo 2: quando il menu è attivo la flyCam
   va disattivata e il cursore deve restare visibile.

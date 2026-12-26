@@ -1,0 +1,219 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
+
+' ===== Avvio dell'applicazione =====
+class Main {
+  + simpleInitApp() : void
+}
+
+' ===== Librerie =====
+interface AppState <<Library>> {
+  + setEnabled(active : boolean) : void
+}
+
+class BulletAppState <<Library>> {
+  + getPhysicsSpace() : PhysicsSpace
+  + setEnabled(enabled : boolean) : void
+}
+
+class BetterCharacterControl <<Library>> {
+  + warp(position : Vector3f) : void
+  + setWalkDirection(velocity : Vector3f) : void
+}
+
+' ===== Controller =====
+class InGameState <<Controller>> <<AppState>> {
+  - session : GameSession
+  + InGameState(worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  + startGame(session : GameSession) : void
+  + setPaused(paused : boolean) : void
+  + setPauseAction(action : Runnable) : void
+  # onEnable() : void
+  # onDisable() : void
+}
+
+class PauseState <<Controller>> <<AppState>> {
+  + PauseState(inGameState : InGameState, pauseMenu : PauseMenu, menuState : AppState)
+  + toggle() : void
+  + resume() : void
+  + returnToMenu() : void
+  # onEnable() : void
+  # onDisable() : void
+}
+
+class PlayerControl <<Controller>> <<Control>> {
+  - {static} WALK_SPEED : float = 4.0 m/s
+  - {static} MAX_PITCH : float = 85°
+  - {static} MOUSE_SENSITIVITY : float = 1.0
+  - yaw : float
+  - pitch : float
+  + PlayerControl(character : BetterCharacterControl,\n  camera : PlayerCamera, session : GameSession)
+  + onAction(name : String, pressed : boolean, tpf : float) : void
+  + onAnalog(name : String, value : float, tpf : float) : void
+  + stop() : void
+  # controlUpdate(tpf : float) : void
+}
+
+class KeyBindings <<Controller>> {
+  + enable(input : InputManager) : void
+  + disable(input : InputManager) : void
+}
+
+enum GameAction <<Controller>> {
+  MOVE_FORWARD
+  MOVE_BACKWARD
+  MOVE_LEFT
+  MOVE_RIGHT
+  LOOK_LEFT
+  LOOK_RIGHT
+  LOOK_UP
+  LOOK_DOWN
+  PAUSE
+}
+
+' ===== Model =====
+class GameSession <<Model>> {
+  - position : Vector3f
+  + getPosition() : Vector3f
+  + setPosition(position : Vector3f) : void
+  + toGameState() : GameState
+}
+
+' ===== View =====
+class WorldView <<View>> {
+  + showArea(area : Area) : Node
+  + addPlayer(player : Node) : void
+  + clear() : void
+  - addBorder(area : Node, halfSize : float) : void
+}
+
+class PlayerCamera <<View>> {
+  - {static} EYE_HEIGHT : float = 1.7 m
+  + PlayerCamera(camera : Camera)
+  + place(feet : Vector3f, yaw : float, pitch : float) : void
+}
+
+class PauseMenu <<View>> {
+  + PauseMenu(guiNode : Node)
+  + setActions(onResume : Runnable, onMainMenu : Runnable) : void
+  + show() : void
+  + hide() : void
+}
+
+class MouseCursor <<View>> {
+  + show() : void
+  + hide() : void
+}
+
+' ===== Relazioni =====
+Main ..> BulletAppState : attach (disattivato)
+Main ..> InGameState : attach (disattivato)
+Main ..> PauseState : attach (disattivato)
+AppState <|.. PauseState
+AppState <|.. InGameState
+PauseState --> InGameState : setPaused(...)
+PauseState --> PauseMenu : show() / hide()
+PauseState --> AppState : riattiva il menu
+InGameState --> BulletAppState : attiva / disattiva
+InGameState --> KeyBindings : enable / disable
+InGameState *-- PlayerControl
+InGameState --> WorldView : showArea / addPlayer / clear
+InGameState --> MouseCursor : show() / hide()
+KeyBindings --> GameAction
+PlayerControl --> GameAction : reagisce a
+PlayerControl --> BetterCharacterControl : setWalkDirection(...)
+PlayerControl --> PlayerCamera : place(...)
+PlayerControl --> GameSession : setPosition(...)
+
+note bottom of InGameState
+  onEnable(): corpo statico dell'area (massa 0) e
+  giocatore nel PhysicsSpace, warp() su
+  GameSession.getPosition(), tasti e cursore nascosto.
+  onDisable(): toglie i due corpi dal PhysicsSpace,
+  l'area e il giocatore dalla scena, i tasti;
+  il cursore torna visibile.
+  setPaused(): ferma fisica e PlayerControl e mostra
+  il cursore, senza smontare l'area.
+end note
+
+note bottom of PlayerControl
+  WALK_SPEED è in metri al secondo (1 unità = 1 metro).
+  setWalkDirection() riceve una velocità, non uno
+  spostamento: NON va moltiplicata per tpf.
+  In diagonale la velocità non è maggiore.
+  Si cammina dove si guarda, ma guardare in alto
+  o in basso non cambia la velocità.
+  yaw e pitch sono in radianti: yaw positivo gira
+  a sinistra, pitch positivo guarda in alto.
+  MOUSE_SENSITIVITY moltiplica lo spostamento del
+  mouse; in futuro si regolerà dalle opzioni. Lo
+  spostamento NON va moltiplicato per tpf: jME dà
+  già quello avvenuto nel frame.
+  stop() azzera i tasti premuti: serve in pausa.
+  La direzione dello sguardo non si salva: si parte
+  sempre guardando in avanti (-Z).
+end note
+
+note bottom of KeyBindings
+  Unico posto che associa azioni e tasti:
+  W A S D, mouse, Esc = PAUSE.
+  I nomi in jME sono quelli dell'azione. In seguito
+  i tasti potranno arrivare dalle opzioni.
+  I tasti esistono solo tra enable() e disable(),
+  cioè durante la partita, pausa compresa.
+end note
+
+note bottom of GameAction
+  Dice cosa fa il giocatore, non con quale
+  dispositivo: per il gamepad basterà aggiungere
+  altri comandi in KeyBindings.
+end note
+
+note bottom of WorldView
+  addBorder(): quattro muri invisibili attorno a ogni
+  area segnaposto. Fanno parte dell'area, quindi
+  del suo corpo statico: impediscono di cadere
+  oltre il bordo del pavimento.
+end note
+
+note bottom of PauseState
+  Riceve il menu principale come AppState generico:
+  il gioco non importa niente da menu.
+  Esc apre la pausa, e un secondo Esc riprende.
+end note
+
+note bottom of PlayerCamera
+  EYE_HEIGHT sta solo qui: InGameState non
+  posiziona più la telecamera (lo faceva al passo 1).
+end note
+
+note bottom of MouseCursor
+  hide(): GuiGlobals.setCursorEventsEnabled(false).
+  show(): GuiGlobals.setCursorEventsEnabled(true).
+  Lemur rende visibile il cursore ogni volta che
+  attiva la sua gestione del mouse, non a ogni frame.
+  In partita la si disattiva: il cursore resta
+  nascosto e Lemur non riceve i clic.
+  Con il cursore nascosto jME cattura il mouse: la
+  visuale gira anche oltre il bordo della finestra.
+  In pausa e nel menu il cursore è visibile.
+end note
+
+note right of Main
+  Disattiva la flyCam una volta sola, all'avvio:
+  non serve né nel menu né in partita. Con il menu
+  attivo il cursore resta visibile.
+
+  Toglie anche l'uscita predefinita di jME su Esc:
+  nel menu principale Esc non fa niente, si esce
+  solo con il pulsante Exit e la sua conferma.
+end note
+@enduml

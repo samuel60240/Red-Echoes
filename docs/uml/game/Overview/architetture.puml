@@ -56,6 +56,11 @@ class InGameState <<Controller>> <<AppState>> {
   # onDisable() : void
 }
 
+class PauseState <<Controller>> <<AppState>> {
+  + resume() : void
+  + returnToMenu() : void
+}
+
 class AreaController <<Controller>> {
   + enterArea(area : Area) : void
   + leaveArea() : void
@@ -159,6 +164,11 @@ class WorldView <<View>> {
   + clear() : void
 }
 
+class PauseMenu <<View>> {
+  + show() : void
+  + hide() : void
+}
+
 class HudState <<View>> <<AppState>> {
   + showPrompt(text : String) : void
   + hidePrompt() : void
@@ -182,6 +192,9 @@ AppState <|.. MenuState
 WorldInitializer --> InGameState : startGame(session)
 InGameState *-- AreaController
 InGameState *-- PlayerControl
+PauseState --> InGameState : ferma / riprende
+PauseState --> PauseMenu : show() / hide()
+PauseState --> AppState : riattiva il menu
 InGameState --> InteractionState : attiva / disattiva
 InGameState --> SaveController : attiva / disattiva
 InGameState --> HudState : attiva / disattiva
