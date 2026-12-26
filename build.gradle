@@ -1,61 +1,28 @@
-plugins{
-  id 'application'
+plugins {
+    id 'base'
+    id 'com.diffplug.spotless' version '8.10.3'
 }
 
-repositories{
-  mavenCentral()
-}
+apply from: 'gradle/java-format.gradle'
 
-def jmeVersion = '3.8.1-stable'
+allprojects {
+    group = 'com.redechoes'
+    version = '1.0.0'
 
-dependencies {
-  // jMonkeyEngine
-  implementation "org.jmonkeyengine:jme3-core:$jmeVersion"
-  implementation "org.jmonkeyengine:jme3-desktop:$jmeVersion"
-  implementation "org.jmonkeyengine:jme3-lwjgl3:$jmeVersion"
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
 
-  // Lemur (GUI)
-  implementation 'com.simsilica:lemur:1.16.0'
-  implementation 'com.simsilica:lemur-proto:1.13.0'
-
-  // Groovy: serve solo se usi gli stili di Lemur
-  implementation 'org.apache.groovy:groovy-jsr223:5.1.4'
-
-  // lombok: code sugar
-  compileOnly("org.projectlombok:lombok:1.18.48")
-  annotationProcessor("org.projectlombok:lombok:1.18.48")
-
-  testCompileOnly("org.projectlombok:lombok:1.18.48")
-  testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
-
-  //jUnit
-  testImplementation platform('org.junit:junit-bom:5.13.4')
-  testImplementation 'org.junit.jupiter:junit-jupiter'
-  testImplementation 'org.mockito:mockito-junit-jupiter:5.+'
-  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
-  //gson
-  implementation 'com.google.code.gson:gson:2.13.1'
-}
-
-test { useJUnitPlatform() }
-
-application {
-  mainClass = 'com.redechoes.menu1.Main'
-}
-
-tasks.named('run') { classpath = sourceSets.test.runtimeClasspath }
-
-tasks.register('runMenu', JavaExec) {
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'com.redechoes.menu1.Main'
-}
-
-java {
-  toolchain {
-    languageVersion = JavaLanguageVersion.of(25)
-  }
-}
-test {
-  useJUnitPlatform()
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            // Auxiliary libraries such as drako have independent release versions.
+            def req = details.requested
+            if (req.group == 'org.jmonkeyengine' && req.name.startsWith('jme3-')
+                    && req.name != 'jme3-android-native') {
+                details.useVersion(req.name == 'jme3-testdata' ? '2026-10-31-3' : '3.10.0-stable')
+                details.because('All engine modules must use the selected jMonkeyEngine release')
+            }
+        }
+    }
 }

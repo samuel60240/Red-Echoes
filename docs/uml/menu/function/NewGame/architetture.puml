@@ -1,16 +1,77 @@
 @startuml
 hide empty members
-skinparam linetype ortho
 skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
 
-' ===== Interfaccia utente =====
-class NewGameButton {
-  + onClick() : void
+' ===== Avvio dell'applicazione =====
+class Main {
+  + simpleInitApp() : void
+}
+
+' ===== Menu =====
+package "Menu (codice dei colleghi)" {
+  interface MenuActionTarget {
+    + onNewGame() : void
+  }
+
+  interface Command {
+    + execute() : void
+  }
+
+  class NewGameCommand {
+    - target : MenuActionTarget
+    + execute() : void
+  }
+
+  class MenuFacade <<Facade>> {
+    + NewGameButton() : void
+  }
+
+  class Menu {
+    - gameFacade : GameFacade
+    - lastStatusMessage : String
+    + setGameFacade(gameFacade : GameFacade) : void
+    + onNewGame() : void
+    + getLastStatusMessage() : String
+    - showStatus(message : String) : void
+  }
 }
 
 ' ===== Facade =====
 class GameFacade <<Facade>> {
+  + GameFacade(dataManager : DataManager, worldInitializer : WorldInitializer)
   + newGame() : boolean
+}
+
+' ===== Stato della partita (Builder) =====
+class GameState {
+  - posizione : Vector3f
+  - inventario : List<String>
+  - capitolo : int
+  - indizi : List<String>
+  - GameState(builder : Builder)
+  + getPosizione() : Vector3f
+  + getInventario() : List<String>
+  + getCapitolo() : int
+  + getIndizi() : List<String>
+}
+
+class "GameState.Builder" as Builder <<static>> {
+  {field} - posizione : Vector3f = (0.0, 0.0, 0.0)
+  - inventario : List<String> = []
+  - capitolo : int = 1
+  - indizi : List<String> = []
+  + posizione(p : Vector3f) : Builder
+  + inventario(oggetti : List<String>) : Builder
+  + capitolo(c : int) : Builder
+  + indizi(lista : List<String>) : Builder
+  + build() : GameState
 }
 
 ' ===== Salvataggi =====
@@ -23,21 +84,22 @@ class DataManager <<Singleton>> {
   - currentSave : int = -1
   --
   + {static} getInstance() : DataManager
+  + {static} setSaveDirectory(dir : Path) : void
+  + {static} reset() : void
+  + createSave() : int
   + createSave(data : JsonObject) : int
   + selectSave(id : int) : void
-  + overwriteSave(data : JsonObject) : void
-  + getSaveData(id : int) : JsonObject
+  + overwriteSave() : void
   + deleteSave(id : int) : void
-  + loadLastSave() : Optional<JsonObject>
-  + listSaves() : List<Integer>
+  + loadLastSave() : void
+  + getCurrentSave() : int
+  + getSaveCount() : int
+  - writeSave(id : int) : void
   - writeSave(id : int, data : JsonObject) : void
   - loadFromDisk() : void
 }
 
 class SaveFileManager {
-  - saveFile : Path
-  - tempFile : Path
-  --
   + SaveFileManager(saveFile : Path)
   + read() : String
   + write(content : String) : boolean
@@ -45,88 +107,68 @@ class SaveFileManager {
 }
 
 class Gson <<Library>> {
-  + toJson(src : Object) : String
-  + fromJson(json : String, type : Type) : T
+  + toJsonTree(src : Object) : JsonElement
+  + toJson(json : JsonElement) : String
 }
 
-' ===== Stato della partita =====
-class GameState {
-  + GameState(player : Player, map : GameMap, items : List<GameItem>)
-  + toJson() : JsonObject
-  + {static} fromJson(json : JsonObject) : GameState
-}
-
-class GameMap {
-  + getSpawnPoint() : Vector3f
-}
-
-' ===== Entità =====
-abstract class Entity {
-  + getPosition() : Vector3f
-}
-class Player {
-  + move(direction : Vector3f) : void
-}
-abstract class GameItem {
-  + {abstract} use(target : Player) : void
-}
-class HealthPotion {
-  + use(target : Player) : void
-}
-class Key {
-  + use(target : Player) : void
-}
-
-' ===== Factory Method =====
-abstract class ItemCreator <<Creator>> {
-  # {abstract} createItem(position : Vector3f) : GameItem
-}
-class PotionCreator {
-  # createItem(position : Vector3f) : GameItem
-}
-class KeyCreator {
-  # createItem(position : Vector3f) : GameItem
+' ===== Avvio del mondo =====
+class WorldInitializer {
+  + init(state : GameState) : void
 }
 
 ' ===== Relazioni =====
-NewGameButton -right-> GameFacade : newGame()
-GameFacade -right-> "createSave(data)" DataManager
-GameFacade --> "1..*" ItemCreator
-GameFacade -up-> GameState : <<create>>
-
-GameState *-up- "1" Player
-GameState *-right- "1" GameMap
-GameState *-up- "0..*" GameItem
-
-Entity <|-- Player
-Entity <|-- GameItem
-GameItem <|-- HealthPotion
-GameItem <|-- Key
-
-ItemCreator <|-- PotionCreator
-ItemCreator <|-- KeyCreator
-ItemCreator ..> GameItem : <<create>>
-
+Menu --> MenuFacade : click su New Game
+MenuFacade --> NewGameCommand : execute()
+NewGameCommand --> MenuActionTarget : onNewGame()
+MenuActionTarget <|.. Menu
+Command <|.. NewGameCommand
+Menu --> GameFacade : newGame()
+Main ..> DataManager : setSaveDirectory("saves")
+Main ..> GameFacade : <<create>>
+Main ..> Menu : setGameFacade(gameFacade)
+GameFacade -down-> Builder : new Builder().build()
+Builder .right.> GameState : <<create>>
+GameState +-- Builder
+GameFacade -right-> DataManager : createSave(data)
+GameFacade ..> Gson : GameState → JsonObject
+GameFacade --> WorldInitializer : init(state)
+WorldInitializer --> GameState : usa
+DataManager ..> Gson : JsonObject → testo del file
 DataManager --> "0..*" SaveFileManager : un file\nper salvataggio
-DataManager --> "1" Gson : serializza
 
-note top of DataManager
-  Nessun limite di salvataggi: id crescenti,
-  mai riutilizzati. createSave(data) crea un
-  nuovo salvataggio e ne restituisce l'id.
-  Riceve i dati come JsonObject:
-  non conosce GameState.
+note top of GameFacade
+  Coordina la nuova partita:
+  1. crea il GameState col Builder
+  2. lo converte in JSON con Gson
+  3. lo passa al DataManager (createSave)
+  4. avvia il mondo con WorldInitializer
+  Restituisce false se il salvataggio fallisce:
+  - errore di I/O (UncheckedIOException)
+  - cartella non impostata (IllegalStateException)
+  In quel caso il mondo non parte.
+end note
+
+note bottom of Menu
+  onNewGame() mostra l'esito di newGame():
+  - true: "Nuova partita creata"
+  - false: "Impossibile creare il salvataggio"
+  Senza GameFacade mostra "Work in progress",
+  come prima.
+  Per ora il menu resta visibile, finché
+  WorldInitializer non avvia il mondo.
+end note
+
+note bottom of Builder
+  Valori di default = partita nuova.
+  Scelto al posto di una factory per poter
+  creare partite con parametri di avvio
+  diversi (test, partite di prova).
 end note
 
 note bottom of SaveFileManager
-  Un file dir/save_<id>.json con
-  { id, sequence, game }.
-  write() passa da un file temporaneo
-  e lo sposta in modo atomico.
-end note
-
-note top of GameFacade
-  newGame() restituisce false se il
-  salvataggio fallisce (UncheckedIOException).
+  File save_<id>.json con
+  { id, lastUsed, posizione, inventario,
+    capitolo, indizi }.
+  write() restituisce false se la scrittura fallisce.
 end note
 @enduml

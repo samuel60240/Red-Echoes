@@ -1,0 +1,87 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
+
+' ===== Chi usa SaveFileManager =====
+class DataManager <<Singleton>> <<Model>> {
+  - loadFromDisk() : void
+  - writeSave(id : int, data : JsonObject) : void
+  + deleteSave(id : int) : void
+}
+
+package "Opzioni (codice dei colleghi)" {
+  class SettingsStorage {
+    ~ save(registry : SettingsRegistry) : boolean
+    + load(registry : SettingsRegistry) : boolean
+  }
+}
+
+' ===== Scrittura su disco =====
+class SaveFileManager <<Model>> {
+  - saveFile : Path
+  - tempFile : Path
+  --
+  + SaveFileManager(saveFile : Path)
+  + write(content : String) : boolean
+  + read() : String
+  + delete() : boolean
+  - replaceSaveFile() : void
+  - deleteTempFile() : void
+}
+
+class Files <<Library>> {
+  + {static} writeString(path : Path, content : String) : Path
+  + {static} move(source : Path, target : Path, options : CopyOption...) : Path
+  + {static} deleteIfExists(path : Path) : boolean
+}
+
+' ===== Relazioni =====
+DataManager ..> SaveFileManager : save_<id>.json
+SettingsStorage ..> SaveFileManager : file delle opzioni
+SaveFileManager ..> Files : usa
+
+note right of SaveFileManager
+  write():
+  1. scrive tutto il testo in tempFile
+  2. replaceSaveFile() lo sposta su saveFile
+  Se un passo fallisce: deleteTempFile() e false.
+  Il saveFile precedente resta intatto.
+
+  replaceSaveFile(): ATOMIC_MOVE + REPLACE_EXISTING.
+  Se il file system non supporta lo spostamento
+  atomico, usa solo REPLACE_EXISTING.
+
+  deleteTempFile(): un errore di cancellazione
+  viene ignorato, write() restituisce comunque false.
+
+  tempFile = saveFile + ".tmp", nella stessa cartella:
+  lo spostamento resta nello stesso file system.
+
+  Usato anche da SettingsStorage: la scrittura
+  atomica vale quindi anche per le opzioni.
+
+  Alternative scartate:
+  - scrittura diretta su saveFile: un arresto
+    a metà scrittura corrompe il salvataggio
+  - copia di backup (.bak): richiede una logica
+    di ripristino in lettura
+  - fsync prima dello spostamento: scritture più
+    lente, protezione non richiesta
+
+  Limite noto: senza fsync protegge dalla chiusura
+  del gioco, ma non da un blackout.
+end note
+
+note bottom of DataManager
+  Legge solo i file "save_*.json":
+  un save_<id>.json.tmp rimasto da un
+  arresto improvviso viene ignorato.
+end note
+@enduml

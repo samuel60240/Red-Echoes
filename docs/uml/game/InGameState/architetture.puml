@@ -1,0 +1,207 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
+
+' ===== Avvio dell'applicazione =====
+class Main {
+  + simpleInitApp() : void
+}
+
+class BaseAppState <<Library>> {
+  # initialize(app : Application) : void
+  # cleanup(app : Application) : void
+  # onEnable() : void
+  # onDisable() : void
+}
+
+' ===== Menu =====
+package "Menu (codice dei colleghi)" {
+  interface Screen <<View>> {
+    + show() : void
+    + close() : void
+  }
+
+  class Menu <<View>> {
+    + setGameFacade(gameFacade : GameFacade) : void
+    + onNewGame() : void
+  }
+}
+
+' ===== Controller =====
+class GameFacade <<Controller>> <<Facade>> {
+  + GameFacade(dataManager : DataManager, worldInitializer : WorldInitializer)
+  + newGame() : boolean
+  + continueGame() : boolean
+  + loadGame(id : int) : boolean
+  - readState(id : int) : GameState
+}
+
+class WorldInitializer <<Controller>> {
+  + WorldInitializer(menuState : MenuState, inGameState : InGameState)
+  # WorldInitializer()
+  + init(state : GameState) : void
+}
+
+class MenuState <<Controller>> <<AppState>> {
+  + MenuState(menu : Screen)
+  # onEnable() : void
+  # onDisable() : void
+}
+
+class InGameState <<Controller>> <<AppState>> {
+  - session : GameSession
+  + InGameState(worldView : WorldView)
+  + startGame(session : GameSession) : void
+  + getSession() : GameSession
+  # onEnable() : void
+  # onDisable() : void
+}
+
+' ===== Model =====
+class GameSession <<Model>> {
+  - state : GameState
+  + GameSession(state : GameState)
+  + getArea() : Area
+  + getPosition() : Vector3f
+  + toGameState() : GameState
+}
+
+class GameState <<Model>> {
+  - posizione : Vector3f
+  - inventario : List<String>
+  - capitolo : int
+  - indizi : List<String>
+  - area : Area
+  + getArea() : Area
+}
+
+enum Area <<Model>> {
+  OPEN_WORLD
+  LABORATORY
+}
+
+class "GameState.Builder" as Builder <<Model>> <<static>> {
+  - area : Area = OPEN_WORLD
+  + area(area : Area) : Builder
+  + build() : GameState
+}
+
+class DataManager <<Model>> <<Singleton>> {
+  + createSave(data : JsonObject) : int
+  + getSaveData(id : int) : JsonObject
+  + overwriteSave() : void
+  + overwriteSave(data : JsonObject) : void
+  + selectSave(id : int) : void
+  + findLastSave() : int
+  + loadLastSave() : void
+  + getCurrentSave() : int
+}
+
+' ===== View =====
+class WorldView <<View>> {
+  + WorldView(rootNode : Node, assetManager : AssetManager)
+  + showArea(area : Area) : Node
+  + clear() : void
+  - buildOpenWorld() : Node
+  - buildLaboratory() : Node
+}
+
+' ===== Relazioni =====
+Main ..> GameFacade : <<create>>
+Main ..> MenuState : attach (attivo)
+Main ..> InGameState : attach (disattivato)
+Main ..> WorldView : <<create>>
+BaseAppState <|-- MenuState
+BaseAppState <|-- InGameState
+Screen <|.. Menu
+MenuState --> Screen : show() / close()
+Menu --> GameFacade : newGame()
+GameFacade --> DataManager : JSON del GameState
+GameFacade --> WorldInitializer : init(state)
+GameFacade ..> Builder : crea e ricostruisce lo stato
+WorldInitializer ..> GameSession : <<create>>
+WorldInitializer --> InGameState : startGame(session)
+WorldInitializer --> MenuState : setEnabled(false)
+InGameState --> GameSession : legge
+InGameState --> WorldView : showArea(area) / clear()
+GameSession --> GameState
+GameState +-- Builder
+GameState --> Area
+
+note bottom of GameFacade
+  readState(id) legge il JSON e ricostruisce lo stato
+  col Builder, che rifiuta i valori non validi.
+  Se manca area usa OPEN_WORLD e il caricamento riesce:
+  è il caso dei salvataggi creati finora da New Game.
+  Se area ha un valore sconosciuto, o manca un altro
+  campo, il salvataggio non è valido.
+
+  continueGame() e loadGame(id) restituiscono false se:
+  - il salvataggio non esiste o non è valido
+  - c'è un errore di I/O
+  In quel caso il menu resta attivo.
+  Entrambi leggono e controllano lo stato, poi
+  selezionano: se non è valido la selezione non cambia.
+end note
+
+note top of GameFacade
+  Alternativa scartata: usare ContinueGameManager
+  e LoadGameManager dei colleghi.
+  - Selezionano il salvataggio senza leggerne i dati,
+    quindi prima di poterlo controllare.
+  - Il menu usa già GameFacade: la dipendenza tra
+    gioco e menu diventerebbe circolare.
+  LoadGameManager resta utile al menu per elencare
+  i salvataggi. Scelta da comunicare ai colleghi.
+end note
+
+note bottom of WorldInitializer
+  Prima avvia la partita, poi disattiva il menu:
+  se l'avvio fallisce il menu è ancora visibile.
+  Il costruttore senza parametri serve
+  solo ai finti dei test.
+end note
+
+note bottom of DataManager
+  getSaveData(id) restituisce una copia: modificarla
+  non cambia il salvataggio.
+  IllegalArgumentException se l'id non esiste.
+
+  findLastSave() trova l'ultimo salvataggio usato
+  senza selezionarlo; -1 se non ce ne sono.
+
+  overwriteSave(data) sostituisce i dati del
+  salvataggio corrente.
+  IllegalStateException se non c'è un salvataggio
+  selezionato, IllegalArgumentException se data è null.
+
+  id e lastUsed li assegna solo il DataManager:
+  quelli presenti in data vengono ignorati.
+end note
+
+note bottom of WorldView
+  Una scena segnaposto per ogni Area: un Box come
+  pavimento e qualche cubo, con materiali Unshaded.
+  showArea(area) sostituisce l'area già visibile.
+end note
+
+note bottom of Area
+  Salvata nel JSON come stringa,
+  per esempio "OPEN_WORLD".
+end note
+
+note bottom of InGameState
+  onEnable() mette la telecamera sulla posizione
+  salvata: è provvisoria fino al passo 2.
+  onDisable() chiama WorldView.clear().
+  AreaController entra al passo 3, insieme
+  alla lettura degli oggetti marcati.
+end note
+@enduml
