@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.jme3.math.Vector3f;
+import com.redechoes.game.model.GameState;
 import com.redechoes.memory.datamanager.DataManager;
 
 import org.junit.jupiter.api.BeforeEach;

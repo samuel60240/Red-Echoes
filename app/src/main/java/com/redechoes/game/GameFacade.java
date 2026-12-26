@@ -2,6 +2,7 @@ package com.redechoes.game;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.redechoes.game.model.GameState;
 import com.redechoes.memory.datamanager.DataManager;
 
 import java.io.UncheckedIOException;

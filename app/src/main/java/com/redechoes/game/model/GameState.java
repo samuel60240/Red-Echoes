@@ -1,4 +1,4 @@
-package com.redechoes.game;
+package com.redechoes.game.model;
 
 import com.jme3.math.Vector3f;
 
@@ -19,12 +19,14 @@ public class GameState {
     private final List<String> inventario;
     private final int capitolo;
     private final List<String> indizi;
+    private final Area area;
 
     private GameState(Builder builder) {
         this.posizione = new Vector3f(builder.posizione);
         this.inventario = new ArrayList<>(builder.inventario);
         this.capitolo = builder.capitolo;
         this.indizi = new ArrayList<>(builder.indizi);
+        this.area = builder.area;
     }
 
     /** Returns a copy: changing it does not change the state. */
@@ -44,6 +46,10 @@ public class GameState {
         return Collections.unmodifiableList(indizi);
     }
 
+    public Area getArea() {
+        return area;
+    }
+
     /** Builds a GameState; fields that are not set keep the values of a new game. */
     public static class Builder {
 
@@ -51,6 +57,7 @@ public class GameState {
         private List<String> inventario = List.of();
         private int capitolo = 1;
         private List<String> indizi = List.of();
+        private Area area = Area.OPEN_WORLD;
 
         public Builder posizione(Vector3f p) {
             if (p == null) {
@@ -81,6 +88,14 @@ public class GameState {
                 throw new IllegalArgumentException("indizi must not be null");
             }
             this.indizi = List.copyOf(lista);
+            return this;
+        }
+
+        public Builder area(Area a) {
+            if (a == null) {
+                throw new IllegalArgumentException("area must not be null");
+            }
+            this.area = a;
             return this;
         }
 

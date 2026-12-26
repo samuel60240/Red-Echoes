@@ -1,5 +1,7 @@
 package com.redechoes.game;
 
+import com.redechoes.game.model.GameState;
+
 /** Starts the game world from a GameState. Not final: tests replace it with a fake subclass. */
 public class WorldInitializer {
 
