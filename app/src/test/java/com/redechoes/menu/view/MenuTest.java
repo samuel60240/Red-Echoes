@@ -16,7 +16,7 @@ class MenuTest {
     @BeforeEach
     void setUp() {
         // Adatta il costruttore quando definirete la firma finale di Menu (es. new Menu(facade, ...))
-        menu = new Menu(null);
+        menu = new Menu(null, null);
         assertNotNull(menu);
     }
 

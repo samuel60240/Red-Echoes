@@ -2,8 +2,9 @@
 package com.redechoes.ui.menu.controller;
 
 
+import com.redechoes.ui.menu.controller.commands.*;
 
-    public class MenuFacade {
+public class MenuFacade {
 
         private final Command newGameCommand;
         private final Command loadGameCommand;

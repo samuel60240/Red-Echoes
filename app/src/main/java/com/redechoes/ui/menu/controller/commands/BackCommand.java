@@ -1,4 +1,4 @@
-package com.redechoes.ui.menu.controller;
+package com.redechoes.ui.menu.controller.commands;
 
 import com.redechoes.ui.screen.ScreenStack;
 

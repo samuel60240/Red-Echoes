@@ -1,5 +1,7 @@
 package com.redechoes.ui.menu.controller;
 
+import com.redechoes.ui.menu.controller.commands.Command;
+
 public class LoadGameCommand implements Command {
 
     private final MenuActionTarget target;

@@ -1,7 +1,7 @@
 package com.redechoes.ui.menu.view;
 
 import com.jme3.scene.Node;
-import com.redechoes.ui.menu.controller.Command;
+import com.redechoes.ui.menu.controller.commands.Command;
 import com.redechoes.ui.screen.Screen;
 import com.redechoes.ui.theme.RedEchoesTheme;
 import com.redechoes.ui.widget.IntSliderWidget;
