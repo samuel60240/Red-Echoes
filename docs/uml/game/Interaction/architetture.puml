@@ -4,10 +4,9 @@ skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 14
 
-
 ' ===== Controller =====
 class InGameState <<Controller>> <<AppState>> {
-  + InGameState(areas : AreaController, interaction : InteractionState,\n  worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  saves : SaveController, worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
   + setPaused(paused : boolean) : void
   # onEnable() : void
   # onDisable() : void
@@ -86,6 +85,7 @@ class HudState <<View>> <<AppState>> {
   + showPrompt(text : String) : void
   + hidePrompt() : void
   + showMessage(text : String) : void
+  + showSaveMessage(text : String) : void
   + clear() : void
   + update(tpf : float) : void
 }
@@ -176,6 +176,7 @@ end note
 note bottom of HudState
   Mirino (un punto al centro), "Premi E - testo"
   e messaggi brevi. Conosce solo testi.
+  L'esito dei salvataggi ha una riga separata.
   Mirino, "Premi E" e messaggi sono NASCOSTI
   in pausa e nel menu.
   In pausa il tempo del messaggio si ferma.
@@ -216,6 +217,7 @@ note bottom of GameSession
   collect(): item va nell'inventario (EQUIPMENT) o
   negli indizi (CLUE). Lo stesso oggetto conta una
   volta sola; due oggetti possono dare lo stesso item.
-  collected entra nel GameState al passo 5.
+  collected si salva nel campo raccolti
+  del GameState (vedi SaveGame).
 end note
 @enduml

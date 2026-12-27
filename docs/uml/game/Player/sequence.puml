@@ -1,0 +1,104 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+actor Utente
+participant "MenuState\n(come AppState)" as MS
+participant "PauseState\n<<Controller>>" as PS
+participant "SaveController\n<<Controller>>" as SC
+participant "InGameState\n<<Controller>>" as IGS
+participant "KeyBindings\n<<Controller>>" as KB
+participant "PlayerControl\n<<Controller>>" as PC
+participant "BulletAppState\n<<Library>>" as B
+participant "GameSession\n<<Model>>" as S
+participant "WorldView\n<<View>>" as WV
+participant "PlayerCamera\n<<View>>" as CAM
+participant "MouseCursor\n<<View>>" as MC
+participant "PauseMenu\n<<View>>" as PM
+
+== 1. Inizio della partita ==
+
+note over MS, IGS
+  All'avvio Main ha disattivato la flyCam e tolto
+  Esc dall'uscita di jME: nel menu Esc non fa niente
+end note
+
+note over MS, IGS
+  WorldInitializer chiama startGame(session),
+  poi disattiva il menu (passo 1)
+end note
+IGS -> PC ** : crea il giocatore
+IGS -> WV : loadArea(area), showArea(nodo)
+IGS -> B : aggiunge il corpo statico dell'area
+note right of B
+  Area e corpo tramite AreaController:
+  vedi AreaController/sequence.puml
+end note
+IGS -> B : setEnabled(true)
+IGS -> S : getPosition()
+S --> IGS : posizione
+IGS -> WV : addPlayer(player)
+IGS -> B : aggiunge il giocatore, warp(posizione)
+IGS -> KB : enable(inputManager)
+IGS -> MC : hide()
+note right of MC
+  Disattiva la gestione del cursore di Lemur:
+  cursore nascosto, mouse catturato da jME
+end note
+
+== 2. Movimento, a ogni frame ==
+
+Utente -> PC : W A S D (onAction), mouse (onAnalog)
+note right of PC
+  Mouse: spostamento del frame per
+  MOUSE_SENSITIVITY, senza tpf
+end note
+PC -> PC : controlUpdate(tpf)
+PC -> B : setWalkDirection(velocità)
+note right of B
+  Velocità in m/s, non moltiplicata per tpf.
+  La fisica muove il giocatore e lo ferma contro
+  gli ostacoli e i muri invisibili del bordo
+end note
+PC -> S : setPosition(posizione)
+PC -> CAM : place(posizione, yaw, pitch)
+
+== 3. Pausa ==
+
+Utente -> IGS : Esc (azione PAUSE)
+IGS -> PS : toggle()
+PS -> IGS : setPaused(true)
+IGS -> B : setEnabled(false)
+IGS -> PC : stop() e setEnabled(false)
+IGS -> MC : show()
+PS -> PM : show()
+
+alt Riprendi, oppure di nuovo Esc
+    Utente -> PM : click "Riprendi"
+    PM -> PS : resume()
+    PS -> PM : hide()
+    PS -> IGS : setPaused(false)
+    IGS -> B : setEnabled(true)
+    IGS -> PC : setEnabled(true)
+    IGS -> MC : hide()
+else Torna al menu
+    Utente -> PM : click "Torna al menu"
+    PM -> PS : returnToMenu()
+    PS -> SC : requestSave(onDone)
+    SC -> PS : onDone(esito)
+    note right of SC
+      Se il salvataggio non riesce si resta in pausa
+      con l'errore: vedi SaveGame/sequence.puml
+    end note
+    PS -> PM : hide()
+    PS -> IGS : setEnabled(false)
+    IGS -> B : toglie i corpi, setEnabled(false)
+    IGS -> WV : clear(), tramite AreaController
+    IGS -> KB : disable(inputManager)
+    IGS -> MC : show()
+    PS -> MS : setEnabled(true)
+end
+
+@enduml

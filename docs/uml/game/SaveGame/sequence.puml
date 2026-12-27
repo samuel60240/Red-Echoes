@@ -1,0 +1,128 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+actor Utente
+participant "Menu\n<<View>>" as M
+participant "LoadGameMenu\n<<View>>" as LM
+participant "GameFacade\n<<Controller>>" as GF
+participant "InGameState\n<<Controller>>" as IGS
+participant "PauseState\n<<Controller>>" as PS
+participant "SaveController\n<<Controller>>" as SC
+participant "GameSession\n<<Model>>" as S
+participant "SaveStorage\n<<Model>>" as ST
+participant "DataManager\n<<Model>>" as DM
+participant "Thread dei file" as FT
+participant "PauseMenu\n<<View>>" as PM
+participant "HudState\n<<View>>" as HUD
+
+== 1. Continue ==
+
+Utente -> M : click "Continue"
+M -> GF : continueGame()
+GF -> DM : findLastSave()
+DM --> GF : id
+GF -> ST : read(id)
+ST --> GF : GameState
+note right of ST
+  Senza raccolti: lista vuota
+end note
+GF -> DM : selectSave(id)
+note right of DM
+  savedAt non cambia
+end note
+GF -> IGS : avvia la partita (WorldInitializer)
+IGS -> SC : start(session)
+SC -> S : addListener(this)
+note over IGS
+  Gli oggetti già raccolti non compaiono:
+  AreaController usa isCollected(chiave)
+end note
+GF --> M : true, oppure false con un messaggio
+
+== 2. Load Game ==
+
+Utente -> M : click "Load Game"
+M -> LM : show()
+LM -> GF : listSaves()
+GF --> LM : numero, area e data
+Utente -> LM : scelta di un salvataggio
+LM -> GF : loadGame(id)
+note right of GF
+  Poi come Continue
+end note
+GF --> LM : true: la schermata si chiude\nfalse: messaggio, si resta nell'elenco
+
+== 3. Salvataggio automatico ==
+
+IGS -> S : collect(marker) oppure enterArea(area, posizione)
+S -> SC : onProgress()
+SC -> SC : segna la richiesta e ritorna subito
+note over SC
+  update(), nel thread di gioco
+end note
+SC -> S : toGameState()
+S --> SC : copia immutabile
+SC -> ST : overwrite(copia, fileThread)
+ST -> DM : overwriteSave(data, fileThread)
+note right of DM
+  Aggiunge id, lastUsed e savedAt
+end note
+DM ->> FT : scrive il file
+note right of FT
+  Solo la scrittura del file:
+  il gioco continua
+end note
+DM --> SC : PendingSave
+opt altre richieste durante la scrittura
+    SC -> SC : ne resta una sola, servita\nappena finisce la scrittura
+end
+FT -->> SC : scrittura finita: PendingSave.isDone(),\nletto da update() nel thread di gioco
+SC -> ST : complete(pendingSave)
+ST -> DM : completeSave(pendingSave)
+note right of DM
+  Nel thread di gioco: aggiorna i dati in
+  memoria, solo se la scrittura è riuscita
+end note
+DM --> SC : esito
+SC -> HUD : showSaveMessage("Partita salvata"\noppure "Salvataggio non riuscito")
+
+== 4. Salvataggio manuale ==
+
+Utente -> PM : click "Salva partita"
+PM -> PS : save()
+PS -> PM : showStatus("Salvataggio in corso")
+PS -> SC : requestSave(onDone)
+SC -> SC : come al punto 3
+SC -> PS : onDone(esito)
+PS -> PM : showStatus(esito)
+
+== 5. Torna al menu ==
+
+Utente -> PM : click "Torna al menu"
+PM -> PS : returnToMenu()
+PS -> SC : requestSave(onDone)
+SC -> PS : onDone(esito)
+alt salvato
+    PS -> IGS : setEnabled(false)
+    IGS -> SC : setEnabled(false)
+    PS -> M : riattiva il menu
+else non riuscito
+    PS -> PM : showStatus(errore)
+    note right of PM
+      Si resta in pausa. Premendo di nuovo
+      si esce senza salvare
+    end note
+else nel frattempo ha ripreso la partita
+    note over PS
+      L'uscita è annullata
+    end note
+end
+
+== 6. Chiusura del gioco ==
+
+IGS -> SC : setEnabled(false)
+SC -> FT : aspetta le scritture in corso,\nal massimo 5 secondi
+@enduml

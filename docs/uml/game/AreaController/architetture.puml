@@ -3,7 +3,11 @@ hide empty members
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 14
-
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
 
 ' ===== Librerie =====
 class BulletAppState <<Library>> {
@@ -12,7 +16,7 @@ class BulletAppState <<Library>> {
 
 ' ===== Controller =====
 class InGameState <<Controller>> <<AppState>> {
-  + InGameState(areas : AreaController, interaction : InteractionState,\n  worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  saves : SaveController, worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
   + startGame(session : GameSession) : void
   # onEnable() : void
   # onDisable() : void
