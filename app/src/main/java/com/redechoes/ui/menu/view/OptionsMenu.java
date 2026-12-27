@@ -1,6 +1,7 @@
 package com.redechoes.ui.menu.view;
 
 import com.jme3.scene.Node;
+import com.redechoes.ui.menu.controller.Command;
 import com.redechoes.ui.screen.Screen;
 import com.redechoes.ui.theme.RedEchoesTheme;
 import com.redechoes.ui.widget.IntSliderWidget;
@@ -29,12 +30,12 @@ public class OptionsMenu implements Screen {
     private boolean visible = false;
     @Getter
     private String lastWorkInProgressFeature;
-    private Screen fatherScreen;
+    private final Command back;
 
-    public OptionsMenu(Screen fatherScreen, OptionsFacade facade, Node guiNode) {
+    public OptionsMenu(Command back, OptionsFacade facade, Node guiNode) {
         this.facade = facade;
         this.guiNode = guiNode;
-        this.fatherScreen = fatherScreen;
+        this.back = back;
         initLemurComponents();
     }
     protected void initLemurComponents() {
@@ -70,10 +71,7 @@ public class OptionsMenu implements Screen {
         });
 
         Button exitBtn = rootContainer.addChild(new Button("Exit", RedEchoesTheme.DANGER));
-        exitBtn.addClickCommands(source -> {
-            fatherScreen.show();
-            this.close();
-        });
+        exitBtn.addClickCommands(source -> back.execute());
 
         Button applyBtn = rootContainer.addChild(new Button("Apply"));
         applyBtn.addClickCommands(source -> {
@@ -114,7 +112,6 @@ public class OptionsMenu implements Screen {
             confirmDialog.removeFromParent();
             confirmDialog = null;
         }
-        fatherScreen.show();
     }
 
     @Override
