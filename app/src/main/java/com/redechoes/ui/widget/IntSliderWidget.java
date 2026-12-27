@@ -1,5 +1,5 @@
 // IntSliderWidget.java
-package com.redechoes.menu.view.widget;
+package com.redechoes.ui.widget;
 
 import com.jme3.math.Vector3f;
 import com.simsilica.lemur.*;

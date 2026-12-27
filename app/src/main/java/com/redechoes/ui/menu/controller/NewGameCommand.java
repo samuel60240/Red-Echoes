@@ -1,4 +1,4 @@
-package com.redechoes.menu.controller;
+package com.redechoes.ui.menu.controller;
 
 public class NewGameCommand implements Command {
 

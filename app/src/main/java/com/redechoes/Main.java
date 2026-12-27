@@ -1,8 +1,7 @@
 package com.redechoes;
 
 import com.jme3.app.SimpleApplication;
-import com.jme3.system.AppSettings;
-import com.redechoes.menu.view.Menu;
+import com.redechoes.ui.menu.view.Menu;
 import com.redechoes.options.SettingsInit;
 import com.simsilica.lemur.GuiGlobals;
 

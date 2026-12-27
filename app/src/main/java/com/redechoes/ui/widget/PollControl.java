@@ -1,5 +1,5 @@
 // PollControl.java
-package com.redechoes.menu.view.widget;
+package com.redechoes.ui.widget;
 
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;

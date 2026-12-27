@@ -1,5 +1,7 @@
 package com.redechoes.menu.controller;
 
+import com.redechoes.ui.menu.controller.Command;
+import com.redechoes.ui.menu.controller.MenuFacade;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

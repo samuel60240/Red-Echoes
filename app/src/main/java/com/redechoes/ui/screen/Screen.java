@@ -1,4 +1,4 @@
-package com.redechoes.menu.view;
+package com.redechoes.ui.screen;
 
 public interface Screen {
     public void close();

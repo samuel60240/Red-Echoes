@@ -1,21 +1,19 @@
-package com.redechoes.menu.view;
+package com.redechoes.ui.menu.view;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
-import com.redechoes.menu.view.widget.IntSliderWidget;
-import com.redechoes.menu.view.widget.SwitchWidget;
-import com.redechoes.menu.view.widget.TextFieldWidget;
+import com.redechoes.ui.screen.Screen;
+import com.redechoes.ui.widget.IntSliderWidget;
+import com.redechoes.ui.widget.SwitchWidget;
+import com.redechoes.ui.widget.TextFieldWidget;
 import com.redechoes.options.OptionsFacade;
-import com.redechoes.options.Setting;
 import com.redechoes.options.SettingsInit;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.Label;
 import lombok.Getter;
 
-import java.util.function.Consumer;
-
-public class OptionsMenu implements Screen{
+public class OptionsMenu implements Screen {
     private OptionsFacade facade;
 
     private IntSliderWidget widthSlider;

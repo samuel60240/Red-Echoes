@@ -1,17 +1,17 @@
-package com.redechoes.menu.controller;
+package com.redechoes.ui.menu.controller;
 
-public class OptionCommand implements Command {
+public class ExitCommand implements Command {
 
     private final MenuActionTarget target;
 
-    public OptionCommand(MenuActionTarget target) {
+    public ExitCommand(MenuActionTarget target) {
         this.target = target;
     }
 
     @Override
     public void execute() {
         if (target != null) {
-            target.onOption();
+            target.onExit();
         }
     }
 }

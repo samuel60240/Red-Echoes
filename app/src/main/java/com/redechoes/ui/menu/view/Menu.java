@@ -1,12 +1,12 @@
-package com.redechoes.menu.view;
+package com.redechoes.ui.menu.view;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
-import com.redechoes.menu.controller.MenuActionTarget;
-import com.redechoes.menu.controller.MenuFacade;
-import com.redechoes.options.Setting;
+import com.redechoes.ui.menu.controller.MenuActionTarget;
+import com.redechoes.ui.menu.controller.MenuFacade;
 import com.redechoes.options.SettingsInit;
+import com.redechoes.ui.screen.Screen;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.GuiGlobals;

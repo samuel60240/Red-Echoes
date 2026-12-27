@@ -1,5 +1,5 @@
 // SwitchWidget.java
-package com.redechoes.menu.view.widget;
+package com.redechoes.ui.widget;
 
 import com.simsilica.lemur.*;
 import com.simsilica.lemur.component.SpringGridLayout;
