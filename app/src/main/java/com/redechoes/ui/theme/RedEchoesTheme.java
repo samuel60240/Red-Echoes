@@ -2,7 +2,11 @@ package com.redechoes.ui.theme;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.simsilica.lemur.*;
+import com.simsilica.lemur.Button;
+import com.simsilica.lemur.Container;
+import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.Insets3f;
+import com.simsilica.lemur.Label;
 import com.simsilica.lemur.component.QuadBackgroundComponent;
 import com.simsilica.lemur.style.BaseStyles;
 import com.simsilica.lemur.style.ElementId;
@@ -12,7 +16,7 @@ public final class RedEchoesTheme {
 
     public static final String STYLE = "glass";
     public static final String DANGER = "danger";
-    public static final ElementId TITLE = new ElementId("title");
+    public static final ElementId TITLE = new ElementId("menuTitle");
 
     private static final ColorRGBA PANEL_BG  = new ColorRGBA(0.06f, 0.06f, 0.08f, 0.82f);
     private static final ColorRGBA BUTTON_BG = new ColorRGBA(0.14f, 0.12f, 0.14f, 0.90f);
@@ -23,7 +27,7 @@ public final class RedEchoesTheme {
     private RedEchoesTheme() {}
 
     /** Call once, right after GuiGlobals.initialize. */
-    public static void install() {
+    public static void initialize() {
         BaseStyles.loadGlassStyle();
         Styles styles = GuiGlobals.getInstance().getStyles();
 
@@ -40,6 +44,7 @@ public final class RedEchoesTheme {
         var title = styles.getSelector(TITLE.getId(), STYLE);
         title.set("color", TITLE_RED);
         title.set("fontSize", 26);
+        title.set("insets", new Insets3f(4, 4, 8, 4));
 
         button(styles, STYLE, BUTTON_BG);
         button(styles, DANGER, ACCENT);

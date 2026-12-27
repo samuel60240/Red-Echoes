@@ -1,8 +1,8 @@
 package com.redechoes.ui.menu.view;
 
-import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
 import com.redechoes.ui.screen.Screen;
+import com.redechoes.ui.theme.RedEchoesTheme;
 import com.redechoes.ui.widget.IntSliderWidget;
 import com.redechoes.ui.widget.SwitchWidget;
 import com.redechoes.ui.widget.TextFieldWidget;
@@ -44,9 +44,7 @@ public class OptionsMenu implements Screen {
 
         rootContainer = new Container();
 
-        Label titleLabel = rootContainer.addChild(new Label("RED ECHOES"));
-        titleLabel.setFontSize(26);
-        titleLabel.setColor(new ColorRGBA(0.85f, 0.18f, 0.20f, 1.0f));
+        rootContainer.addChild(new Label("RED ECHOES", RedEchoesTheme.TITLE));
 
         widthSlider = rootContainer.addChild(new IntSliderWidget("Width", 200, 1920, SettingsInit.windowSizeOption.getWidth()));
         heightSlider = rootContainer.addChild(new IntSliderWidget("Height", 200, 1080, SettingsInit.windowSizeOption.getHeight()));
@@ -71,7 +69,7 @@ public class OptionsMenu implements Screen {
             // facade.setPlayerName(text);
         });
 
-        Button exitBtn = rootContainer.addChild(new Button("Exit", "danger"));
+        Button exitBtn = rootContainer.addChild(new Button("Exit", RedEchoesTheme.DANGER));
         exitBtn.addClickCommands(source -> {
             fatherScreen.show();
             this.close();
