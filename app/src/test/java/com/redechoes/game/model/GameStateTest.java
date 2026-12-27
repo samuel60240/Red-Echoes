@@ -212,4 +212,25 @@ public class GameStateTest {
         // act + assert
         assertThrows(IllegalArgumentException.class, () -> builder.area(null));
     }
+
+    // ---------- Collected objects ----------
+
+    @Test
+    @DisplayName("TC14 - the collected objects start empty, are stored in the JSON and reject null")
+    void tc14_raccolti_defaultJsonAndNull() {
+        // arrange
+        List<String> keys = List.of("OPEN_WORLD/case_1", "LABORATORY/clue_1");
+        GameState.Builder builder = new GameState.Builder();
+
+        // act
+        GameState initial = builder.build();
+        JsonObject json = gson.toJsonTree(builder.raccolti(keys).build()).getAsJsonObject();
+        GameState copy = gson.fromJson(json, GameState.class);
+
+        // assert
+        assertEquals(List.of(), initial.getRaccolti());
+        assertEquals(gson.toJsonTree(keys), json.get("raccolti"));
+        assertEquals(keys, copy.getRaccolti());
+        assertThrows(IllegalArgumentException.class, () -> builder.raccolti(null));
+    }
 }
