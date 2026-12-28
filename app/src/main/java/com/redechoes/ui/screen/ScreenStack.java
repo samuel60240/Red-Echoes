@@ -4,36 +4,65 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Stack of screens. Only the top screen is shown.
+ * Stack of screens. The top screen is shown; an overlay also keeps the screen below it visible.
  */
 public class ScreenStack {
 
-    private final Deque<Screen> screens = new ArrayDeque<>();
+    private record Entry(Screen screen, boolean overlay) {
+    }
+
+    private final Deque<Entry> entries = new ArrayDeque<>();
 
     /** Hides the current screen and shows the new one on top. */
     public void push(Screen screen) {
-        Screen top = screens.peek();
-        if (top != null) {
-            top.close();
-        }
-        screens.push(screen);
+        hideVisible();
+        entries.push(new Entry(screen, false));
         screen.show();
     }
 
-    /** Closes the top screen and shows the previous one. The last screen stays. */
+    /** Shows a screen on top without hiding the current one, e.g. a dialog. */
+    public void pushOverlay(Screen screen) {
+        setVisibleInputEnabled(false);
+        entries.push(new Entry(screen, true));
+        screen.show();
+    }
+
+    /** Closes the top screen and shows what is under it. The last screen stays. */
     public void pop() {
-        if (screens.size() <= 1) {
+        if (entries.size() <= 1) {
             return;
         }
-        screens.pop().close();
-        screens.peek().show();
+        entries.pop().screen().close();
+        showVisible();
+        entries.peek().screen().setInputEnabled(true);
     }
 
-    public Screen peek() {
-        return screens.peek();
+    /** Shows the top screen and, through overlays, the screens under it. */
+    public void showVisible() {
+        for (Entry entry : entries) {
+            entry.screen().show();
+            if (!entry.overlay()) {
+                break;
+            }
+        }
     }
 
-    public int size() {
-        return screens.size();
+    private void setVisibleInputEnabled(boolean enabled) {
+        for (Entry entry : entries) {
+            entry.screen().setInputEnabled(enabled);
+            if (!entry.overlay()) {
+                break;
+            }
+        }
+    }
+
+    /** Hides every screen that is currently visible. */
+    public void hideVisible() {
+        for (Entry entry : entries) {
+            entry.screen().close();
+            if (!entry.overlay()) {
+                break;
+            }
+        }
     }
 }

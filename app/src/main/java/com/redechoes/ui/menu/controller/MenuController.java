@@ -12,14 +12,15 @@ public class MenuController implements MenuActionTarget {
 
     private final ScreenStack screens;
     private final Supplier<Screen> optionsFactory;
-    private final Runnable exitApp;
+    private final Supplier<Screen> exitDialogFactory;
     private MenuView view;
     private Screen options;
 
-    public MenuController(ScreenStack screens, Supplier<Screen> optionsFactory, Runnable exitApp) {
+    public MenuController(ScreenStack screens, Supplier<Screen> optionsFactory,
+                          Supplier<Screen> exitDialogFactory) {
         this.screens = screens;
         this.optionsFactory = optionsFactory;
-        this.exitApp = exitApp;
+        this.exitDialogFactory = exitDialogFactory;
     }
 
     /** The view is created after the controller, because it needs the facade built from it. */
@@ -52,10 +53,6 @@ public class MenuController implements MenuActionTarget {
 
     @Override
     public void onExit() {
-        view.askConfirmation("Vuoi uscire dal gioco?", confirmed -> {
-            if (confirmed) {
-                exitApp.run();
-            }
-        });
+        screens.pushOverlay(exitDialogFactory.get());
     }
 }

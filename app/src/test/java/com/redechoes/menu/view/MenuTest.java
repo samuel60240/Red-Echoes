@@ -5,8 +5,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.atomic.AtomicReference;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class MenuTest {
@@ -46,9 +44,4 @@ class MenuTest {
         });
     }
 
-    @Test
-    void testAskConfirmationCallbackContract() {
-        AtomicReference<Boolean> answer = new AtomicReference<>();
-        assertDoesNotThrow(() -> menu.askConfirmation("Confermi?", answer::set));
-    }
 }

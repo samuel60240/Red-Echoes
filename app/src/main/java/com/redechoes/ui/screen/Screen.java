@@ -1,6 +1,11 @@
 package com.redechoes.ui.screen;
 
 public interface Screen {
-    public void close();
-    public void show();
+    void close();
+
+    void show();
+
+    /** Called by the stack when an overlay covers this screen (false) or goes away (true). */
+    default void setInputEnabled(boolean enabled) {
+    }
 }

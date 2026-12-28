@@ -1,6 +1,6 @@
-package com.redechoes.ui.menu.controller;
+package com.redechoes.ui.menu.controller.commands;
 
-import com.redechoes.ui.menu.controller.commands.Command;
+import com.redechoes.ui.menu.controller.MenuActionTarget;
 
 public class LoadGameCommand implements Command {
 
