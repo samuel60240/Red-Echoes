@@ -1,7 +1,7 @@
 // IntSliderWidget.java
 package com.redechoes.ui.widget;
 
-import com.jme3.math.Vector3f;
+import com.redechoes.ui.theme.RedEchoesTheme;
 import com.simsilica.lemur.*;
 import com.simsilica.lemur.component.SpringGridLayout;
 import java.util.function.IntConsumer;
@@ -14,17 +14,15 @@ public class IntSliderWidget extends Container {
     private int value;
 
     public IntSliderWidget(String title, int min, int max, int initial) {
-        super(new SpringGridLayout(Axis.X, Axis.Y));
+        super(new SpringGridLayout(Axis.X, Axis.Y, FillMode.None, FillMode.Even), RedEchoesTheme.SETTING_ROW);
         this.min = min;
         this.max = max;
         this.value = clamp(initial);
-        addChild(new Label(title));
+        addChild(new Label(title, RedEchoesTheme.SETTING_LABEL));
         model = new DefaultRangedValueModel(min, max, value);
         Slider slider = new Slider(model);
-        Vector3f s = slider.getPreferredSize();          // размер из стиля
-        slider.setPreferredSize(new Vector3f(s.x, s.y * 0.5f, s.z));   // ширину не трогаем
         addChild(slider);
-        valueLabel = addChild(new Label(String.valueOf(value)));
+        valueLabel = addChild(new Label(String.valueOf(value), RedEchoesTheme.SETTING_VALUE));
         addControl(new PollControl(this::poll));
     }
 

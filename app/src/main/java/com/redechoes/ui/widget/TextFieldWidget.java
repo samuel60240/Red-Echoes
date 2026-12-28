@@ -1,6 +1,7 @@
 // TextFieldWidget.java
 package com.redechoes.ui.widget;
 
+import com.redechoes.ui.theme.RedEchoesTheme;
 import com.jme3.math.Vector3f;
 import com.simsilica.lemur.*;
 import com.simsilica.lemur.component.SpringGridLayout;
@@ -12,8 +13,8 @@ public class TextFieldWidget extends Container {
     private String value;
 
     public TextFieldWidget(String title, String initial, float width) {
-        super(new SpringGridLayout(Axis.X, Axis.Y));
-        addChild(new Label(title));
+        super(new SpringGridLayout(Axis.X, Axis.Y, FillMode.None, FillMode.Even), RedEchoesTheme.SETTING_ROW);
+        addChild(new Label(title, RedEchoesTheme.SETTING_LABEL));
         field = addChild(new TextField(initial));
         Vector3f s = field.getPreferredSize();
         field.setPreferredSize(new Vector3f(width, s.y, s.z));

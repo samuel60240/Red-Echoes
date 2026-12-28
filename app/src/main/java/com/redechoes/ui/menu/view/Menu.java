@@ -73,8 +73,7 @@ public class Menu implements Screen, MenuView {
     /** Stretches the side panel to the given height, e.g. the whole screen. */
     public void setHeight(float height) {
         if (rootContainer != null) {
-            Vector3f size = rootContainer.getPreferredSize();
-            rootContainer.setPreferredSize(new Vector3f(size.x, height, size.z));
+            rootContainer.setPreferredSize(new Vector3f(RedEchoesTheme.SIDE_PANEL_WIDTH, height, 0));
         }
     }
 

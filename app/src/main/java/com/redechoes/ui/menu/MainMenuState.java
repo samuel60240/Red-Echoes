@@ -11,6 +11,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.redechoes.options.SettingsInit;
 import com.redechoes.ui.dialog.ConfirmDialog;
+import com.redechoes.ui.menu.controller.InputKeyCapture;
 import com.redechoes.ui.menu.controller.MenuController;
 import com.redechoes.ui.menu.controller.MenuFacade;
 import com.redechoes.ui.menu.controller.commands.BackCommand;
@@ -31,6 +32,7 @@ public class MainMenuState extends BaseAppState {
 
     private final ScreenStack screens = new ScreenStack();
     private MenuBackground background;
+    private InputKeyCapture keyCapture;
     private final Command back = new BackCommand(screens);
     private final ActionListener backListener = (name, isPressed, tpf) -> {
         if (isPressed) {
@@ -41,13 +43,14 @@ public class MainMenuState extends BaseAppState {
     @Override
     protected void initialize(Application app) {
         Node guiNode = ((SimpleApplication) app).getGuiNode();
+        keyCapture = new InputKeyCapture(app.getInputManager());
         background = new MenuBackground(app.getAssetManager(), BACKGROUND_IMAGE, guiNode,
                 app.getCamera().getWidth(), app.getCamera().getHeight());
 
         MenuController controller = new MenuController(
                 screens,
                 () -> {
-                    OptionsMenu options = new OptionsMenu(back, SettingsInit.facade, guiNode);
+                    OptionsMenu options = new OptionsMenu(back, SettingsInit.facade, guiNode, keyCapture);
                     Vector3f pos = centered(options.getSize());
                     options.setPosition(pos.x, pos.y);
                     return options;
@@ -78,6 +81,7 @@ public class MainMenuState extends BaseAppState {
 
     @Override
     protected void cleanup(Application app) {
+        keyCapture.cancel();
         app.getInputManager().deleteMapping(BACK_MAPPING);
     }
 
@@ -90,6 +94,8 @@ public class MainMenuState extends BaseAppState {
 
     @Override
     protected void onDisable() {
+        // Nothing may keep listening to the keyboard once the menu is gone
+        keyCapture.cancel();
         getApplication().getInputManager().removeListener(backListener);
         screens.hideVisible();
         background.close();
