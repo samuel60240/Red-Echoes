@@ -16,6 +16,7 @@ import com.redechoes.ui.menu.controller.MenuFacade;
 import com.redechoes.ui.menu.controller.commands.BackCommand;
 import com.redechoes.ui.menu.controller.commands.Command;
 import com.redechoes.ui.menu.view.Menu;
+import com.redechoes.ui.menu.view.MenuBackground;
 import com.redechoes.ui.menu.view.OptionsMenu;
 import com.redechoes.ui.screen.ScreenStack;
 
@@ -26,8 +27,10 @@ import com.redechoes.ui.screen.ScreenStack;
 public class MainMenuState extends BaseAppState {
 
     private static final String BACK_MAPPING = "MainMenuBack";
+    private static final String BACKGROUND_IMAGE = "Interface/MainMenu/background.jpg";
 
     private final ScreenStack screens = new ScreenStack();
+    private MenuBackground background;
     private final Command back = new BackCommand(screens);
     private final ActionListener backListener = (name, isPressed, tpf) -> {
         if (isPressed) {
@@ -38,6 +41,8 @@ public class MainMenuState extends BaseAppState {
     @Override
     protected void initialize(Application app) {
         Node guiNode = ((SimpleApplication) app).getGuiNode();
+        background = new MenuBackground(app.getAssetManager(), BACKGROUND_IMAGE, guiNode,
+                app.getCamera().getWidth(), app.getCamera().getHeight());
 
         MenuController controller = new MenuController(
                 screens,
@@ -56,8 +61,10 @@ public class MainMenuState extends BaseAppState {
 
         Menu menu = new Menu(new MenuFacade(controller), guiNode);
         controller.setView(menu);
-        Vector3f pos = centered(menu.getSize());
-        menu.setPosition(pos.x, pos.y);
+        // Side panel over the whole height, a little away from the left edge.
+        float screenHeight = app.getCamera().getHeight();
+        menu.setHeight(screenHeight);
+        menu.setPosition(app.getCamera().getWidth() * 0.08f, screenHeight);
         screens.push(menu);
         screens.hideVisible();
 
@@ -76,6 +83,7 @@ public class MainMenuState extends BaseAppState {
 
     @Override
     protected void onEnable() {
+        background.show();
         screens.showVisible();
         getApplication().getInputManager().addListener(backListener, BACK_MAPPING);
     }
@@ -84,6 +92,7 @@ public class MainMenuState extends BaseAppState {
     protected void onDisable() {
         getApplication().getInputManager().removeListener(backListener);
         screens.hideVisible();
+        background.close();
     }
 
     /** Top-left corner that puts a window of this size in the middle of the screen (Lemur Y is the top edge). */

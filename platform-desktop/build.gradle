@@ -27,6 +27,7 @@ application {
 
 dependencies {
     implementation project(':app')
+    runtimeOnly project(':game-assets')
     implementation "org.jmonkeyengine:jme3-desktop:$jmeVersion"
     implementation "org.jmonkeyengine:jme3-lwjgl3:$jmeVersion"
 }

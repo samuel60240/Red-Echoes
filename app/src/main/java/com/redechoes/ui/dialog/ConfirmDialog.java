@@ -4,6 +4,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.redechoes.ui.menu.controller.commands.Command;
 import com.redechoes.ui.screen.Screen;
+import com.redechoes.ui.theme.RedEchoesTheme;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.Label;
@@ -13,8 +14,11 @@ import com.simsilica.lemur.Label;
  */
 public class ConfirmDialog implements Screen {
 
+    /** Well above the menu windows, so nothing of the menu is drawn over the dialog. */
+    private static final float ABOVE_WINDOWS = 10f;
+
     private final Node guiNode;
-    private final Container root = new Container();
+    private final Container root = new Container(RedEchoesTheme.DIALOG);
 
     public ConfirmDialog(String question, Node guiNode, Command onYes, Command onNo) {
         this.guiNode = guiNode;
@@ -33,7 +37,7 @@ public class ConfirmDialog implements Screen {
     }
 
     public void setPosition(float x, float y) {
-        root.setLocalTranslation(x, y, 1);
+        root.setLocalTranslation(x, y, ABOVE_WINDOWS);
     }
 
     @Override

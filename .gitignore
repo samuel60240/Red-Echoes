@@ -20,3 +20,4 @@ Thumbs.db
 *.blend
 gradle/
 /options/
+/platform-desktop/options/savefile.json
