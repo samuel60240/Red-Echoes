@@ -1,35 +1,41 @@
 @startuml
+title Red Echoes - Architettura del menu principale
 
 skinparam classAttributeIconSize 0
 
 class Main extends SimpleApplication {
-    - menu: Menu
-    + {static} main(args: String[]): void
     + simpleInitApp(): void
+}
+
+class MainMenuState extends BaseAppState {
+    - screens: ScreenStack
+    - back: Command
+    - backListener: ActionListener
+    # initialize(app: Application): void
+    # cleanup(app: Application): void
+    # onEnable(): void
+    # onDisable(): void
+    - centered(size: Vector3f): Vector3f
+}
+
+interface MenuView {
+    + showWorkInProgress(feature: String): void
 }
 
 class Menu {
     - facade: MenuFacade
     - guiNode: Node
     - rootContainer: Container
-    - messageDialog: Container
-    - confirmDialog: Container
-    - visible: boolean
-    - lastWorkInProgressFeature: String
-    + Menu(facade: MenuFacade)
+    - statusLabel: Label
+    - buttons: List<Button>
     + Menu(facade: MenuFacade, guiNode: Node)
     # initLemurComponents(): void
-    + showMenu(): void
-    + showWorkInProgress(feature: String): void
-    + askConfirmation(question: String, onAnswer: Consumer<Boolean>): void
+    + show(): void
     + close(): void
+    + setInputEnabled(enabled: boolean): void
+    + showWorkInProgress(feature: String): void
     + setPosition(x: float, y: float): void
-    + isVisible(): boolean
-    + getLastWorkInProgressFeature(): String
-    + getFacade(): MenuFacade
-    - closeMessageDialog(): void
-    - closeConfirmDialog(): void
-    - closePopups(): void
+    + getSize(): Vector3f
 }
 
 class MenuFacade <<Facade>> {
@@ -38,6 +44,7 @@ class MenuFacade <<Facade>> {
     - continueGameCommand: Command
     - optionCommand: Command
     - exitCommand: Command
+    + MenuFacade(target: MenuActionTarget)
     + MenuFacade(newGame: Command, loadGame: Command, continueGame: Command, option: Command, exit: Command)
     + NewGameButton(): void
     + LoadGameButton(): void
@@ -58,35 +65,36 @@ interface MenuActionTarget {
     + onExit(): void
 }
 
-class NewGameCommand {
-    - target: MenuActionTarget
-    + NewGameCommand(target: MenuActionTarget)
-    + execute(): void
+class MenuController <<Receiver>> {
+    - screens: ScreenStack
+    - optionsFactory: Supplier<Screen>
+    - exitDialogFactory: Supplier<Screen>
+    - view: MenuView
+    - options: Screen
+    + MenuController(screens: ScreenStack, optionsFactory: Supplier<Screen>, exitDialogFactory: Supplier<Screen>)
+    + setView(view: MenuView): void
+    + onNewGame(): void
+    + onLoadGame(): void
+    + onContinueGame(): void
+    + onOption(): void
+    + onExit(): void
 }
 
-class LoadGameCommand {
-    - target: MenuActionTarget
-    + LoadGameCommand(target: MenuActionTarget)
-    + execute(): void
-}
+class NewGameCommand
+class LoadGameCommand
+class ContinueGameCommand
+class OptionCommand
+class ExitCommand
 
-class ContinueGameCommand {
-    - target: MenuActionTarget
-    + ContinueGameCommand(target: MenuActionTarget)
-    + execute(): void
-}
+interface Screen
+class ScreenStack
+class OptionsMenu
+class ConfirmDialog
 
-class OptionCommand {
-    - target: MenuActionTarget
-    + OptionCommand(target: MenuActionTarget)
-    + execute(): void
-}
-
-class ExitCommand {
-    - target: MenuActionTarget
-    + ExitCommand(target: MenuActionTarget)
-    + execute(): void
-}
+note right of ScreenStack
+  Navigazione tra schermate:
+  dettagli in docs/uml/ui/screen
+end note
 
 Command <|.. NewGameCommand
 Command <|.. LoadGameCommand
@@ -94,9 +102,17 @@ Command <|.. ContinueGameCommand
 Command <|.. OptionCommand
 Command <|.. ExitCommand
 
-Main ..> Menu : crea
-Main ..> MenuFacade : configura
-Main ..|> MenuActionTarget : implementa (anonima)
+MenuActionTarget <|.. MenuController
+MenuView <|.. Menu
+Screen <|.. Menu
+Screen <|.. OptionsMenu
+Screen <|.. ConfirmDialog
+
+Main ..> MainMenuState : attach
+MainMenuState ..> Menu : crea
+MainMenuState ..> MenuFacade : crea
+MainMenuState ..> MenuController : crea e collega
+MainMenuState --> ScreenStack
 
 Menu --> MenuFacade
 MenuFacade --> "5" Command : invoca
@@ -106,5 +122,10 @@ LoadGameCommand --> MenuActionTarget
 ContinueGameCommand --> MenuActionTarget
 OptionCommand --> MenuActionTarget
 ExitCommand --> MenuActionTarget
+
+MenuController --> MenuView : stato
+MenuController --> ScreenStack : push / pushOverlay
+MenuController ..> OptionsMenu : crea (factory)
+MenuController ..> ConfirmDialog : crea (factory)
 
 @enduml
