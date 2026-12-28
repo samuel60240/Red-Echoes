@@ -1,5 +1,6 @@
 package com.redechoes.ui.menu.view;
 
+import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.redechoes.ui.menu.controller.commands.Command;
 import com.redechoes.ui.screen.Screen;
@@ -87,6 +88,11 @@ public class OptionsMenu implements Screen {
         statusLabel = rootContainer.addChild(new Label(""));
         rootContainer.setCullHint(Node.CullHint.Always);
         guiNode.attachChild(rootContainer);
+    }
+
+    /** Preferred size of the window, used to center it on screen. */
+    public Vector3f getSize() {
+        return rootContainer == null ? Vector3f.ZERO : rootContainer.getPreferredSize();
     }
 
     public void setPosition(float x, float y) {

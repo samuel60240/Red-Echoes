@@ -1,5 +1,6 @@
 package com.redechoes.ui.dialog;
 
+import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.redechoes.ui.menu.controller.commands.Command;
 import com.redechoes.ui.screen.Screen;
@@ -24,6 +25,11 @@ public class ConfirmDialog implements Screen {
 
         Button no = root.addChild(new Button("No"));
         no.addClickCommands(source -> onNo.execute());
+    }
+
+    /** Preferred size of the window, used to center it on screen. */
+    public Vector3f getSize() {
+        return root == null ? Vector3f.ZERO : root.getPreferredSize();
     }
 
     public void setPosition(float x, float y) {
