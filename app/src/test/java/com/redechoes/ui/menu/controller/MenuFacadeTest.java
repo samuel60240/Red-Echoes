@@ -1,4 +1,4 @@
-package com.redechoes.menu.controller;
+package com.redechoes.ui.menu.controller;
 
 import com.redechoes.ui.menu.controller.commands.Command;
 import com.redechoes.ui.menu.controller.MenuFacade;

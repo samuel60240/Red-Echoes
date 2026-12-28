@@ -3,6 +3,7 @@ package com.redechoes.ui.menu.controller;
 import com.redechoes.ui.menu.view.MenuView;
 import com.redechoes.ui.screen.Screen;
 import com.redechoes.ui.screen.ScreenStack;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -25,22 +26,22 @@ public class MenuController implements MenuActionTarget {
 
     /** The view is created after the controller, because it needs the facade built from it. */
     public void setView(MenuView view) {
-        this.view = view;
+        this.view = Objects.requireNonNull(view);
     }
 
     @Override
     public void onNewGame() {
-        view.showWorkInProgress("New Game");
+        view().showWorkInProgress("New Game");
     }
 
     @Override
     public void onLoadGame() {
-        view.showWorkInProgress("Load Game");
+        view().showWorkInProgress("Load Game");
     }
 
     @Override
     public void onContinueGame() {
-        view.showWorkInProgress("Continue Game");
+        view().showWorkInProgress("Continue Game");
     }
 
     @Override
@@ -54,5 +55,12 @@ public class MenuController implements MenuActionTarget {
     @Override
     public void onExit() {
         screens.pushOverlay(exitDialogFactory.get());
+    }
+
+    private MenuView view() {
+        if (view == null) {
+            throw new IllegalStateException("MenuController.setView was not called");
+        }
+        return view;
     }
 }

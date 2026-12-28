@@ -1,6 +1,5 @@
-package com.redechoes.menu.view;
+package com.redechoes.ui.menu.view;
 
-import com.redechoes.ui.menu.view.Menu;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,7 +12,6 @@ class MenuTest {
 
     @BeforeEach
     void setUp() {
-        // Adatta il costruttore quando definirete la firma finale di Menu (es. new Menu(facade, ...))
         menu = new Menu(null, null);
         assertNotNull(menu);
     }
@@ -27,8 +25,8 @@ class MenuTest {
     }
 
     @Test
-    void testShowMenuDoesNotThrow() {
-        assertDoesNotThrow(() -> menu.showMenu());
+    void testShowDoesNotThrow() {
+        assertDoesNotThrow(() -> menu.show());
     }
 
     @Test
