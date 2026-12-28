@@ -32,7 +32,7 @@ class BetterCharacterControl <<Library>> {
 ' ===== Controller =====
 class InGameState <<Controller>> <<AppState>> {
   - session : GameSession
-  + InGameState(worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  saves : SaveController, worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
   + startGame(session : GameSession) : void
   + setPaused(paused : boolean) : void
   + setPauseAction(action : Runnable) : void
@@ -41,7 +41,7 @@ class InGameState <<Controller>> <<AppState>> {
 }
 
 class PauseState <<Controller>> <<AppState>> {
-  + PauseState(inGameState : InGameState, pauseMenu : PauseMenu, menuState : AppState)
+  + PauseState(inGameState : InGameState, saves : SaveController,\n  pauseMenu : PauseMenu, menuState : AppState)
   + toggle() : void
   + resume() : void
   + returnToMenu() : void
@@ -59,6 +59,8 @@ class PlayerControl <<Controller>> <<Control>> {
   + onAction(name : String, pressed : boolean, tpf : float) : void
   + onAnalog(name : String, value : float, tpf : float) : void
   + stop() : void
+  + moveTo(position : Vector3f) : void
+  + turnTo(yaw : float) : void
   # controlUpdate(tpf : float) : void
 }
 
@@ -76,6 +78,7 @@ enum GameAction <<Controller>> {
   LOOK_RIGHT
   LOOK_UP
   LOOK_DOWN
+  INTERACT
   PAUSE
 }
 
@@ -89,7 +92,8 @@ class GameSession <<Model>> {
 
 ' ===== View =====
 class WorldView <<View>> {
-  + showArea(area : Area) : Node
+  + loadArea(area : Area) : Node
+  + showArea(area : Node) : void
   + addPlayer(player : Node) : void
   + clear() : void
   - addBorder(area : Node, halfSize : float) : void
@@ -104,7 +108,8 @@ class PlayerCamera <<View>> {
 class PauseMenu <<View>> {
   + PauseMenu(guiNode : Node)
   + setPosition(x : float, y : float) : void
-  + setActions(onResume : Runnable, onMainMenu : Runnable) : void
+  + setActions(resume : Runnable, save : Runnable, mainMenu : Runnable) : void
+  + showStatus(text : String) : void
   + show() : void
   + hide() : void
 }
@@ -126,7 +131,7 @@ PauseState --> AppState : riattiva il menu
 InGameState --> BulletAppState : attiva / disattiva
 InGameState --> KeyBindings : enable / disable
 InGameState *-- PlayerControl
-InGameState --> WorldView : showArea / addPlayer / clear
+InGameState --> WorldView : addPlayer(...)
 InGameState --> MouseCursor : show() / hide()
 KeyBindings --> GameAction
 PlayerControl --> GameAction : reagisce a
@@ -143,6 +148,8 @@ note bottom of InGameState
   il cursore torna visibile.
   setPaused(): ferma fisica e PlayerControl e mostra
   il cursore, senza smontare l'area.
+  Dal passo 3 l'area e il suo corpo li gestisce
+  AreaController: vedi AreaController/architetture.puml.
 end note
 
 note bottom of PlayerControl
@@ -165,7 +172,7 @@ end note
 
 note bottom of KeyBindings
   Unico posto che associa azioni e tasti:
-  W A S D, mouse, Esc = PAUSE.
+  W A S D, mouse, E = INTERACT, Esc = PAUSE.
   I nomi in jME sono quelli dell'azione. In seguito
   i tasti potranno arrivare dalle opzioni.
   I tasti esistono solo tra enable() e disable(),
@@ -189,6 +196,7 @@ note bottom of PauseState
   Riceve il menu principale come AppState generico:
   il gioco non importa niente da menu.
   Esc apre la pausa, e un secondo Esc riprende.
+  Salvataggio manuale e uscita: vedi SaveGame.
 end note
 
 note bottom of PlayerCamera

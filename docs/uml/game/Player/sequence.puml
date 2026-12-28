@@ -7,6 +7,7 @@ skinparam defaultFontSize 14
 actor Utente
 participant "MenuState\n(come AppState)" as MS
 participant "PauseState\n<<Controller>>" as PS
+participant "SaveController\n<<Controller>>" as SC
 participant "InGameState\n<<Controller>>" as IGS
 participant "KeyBindings\n<<Controller>>" as KB
 participant "PlayerControl\n<<Controller>>" as PC
@@ -28,13 +29,16 @@ note over MS, IGS
   WorldInitializer chiama startGame(session),
   poi disattiva il menu (passo 1)
 end note
-IGS -> WV : showArea(area)
-WV --> IGS : nodo dell'area
-IGS -> B : setEnabled(true)
+IGS -> PC ** : crea il giocatore
+IGS -> WV : loadArea(area), showArea(nodo)
 IGS -> B : aggiunge il corpo statico dell'area
+note right of B
+  Area e corpo tramite AreaController:
+  vedi AreaController/sequence.puml
+end note
+IGS -> B : setEnabled(true)
 IGS -> S : getPosition()
 S --> IGS : posizione
-IGS -> PC ** : crea il giocatore
 IGS -> WV : addPlayer(player)
 IGS -> B : aggiunge il giocatore, warp(posizione)
 IGS -> KB : enable(inputManager)
@@ -82,17 +86,19 @@ alt Riprendi, oppure di nuovo Esc
 else Torna al menu
     Utente -> PM : click "Torna al menu"
     PM -> PS : returnToMenu()
+    PS -> SC : requestSave(onDone)
+    SC -> PS : onDone(esito)
+    note right of SC
+      Se il salvataggio non riesce si resta in pausa
+      con l'errore: vedi SaveGame/sequence.puml
+    end note
     PS -> PM : hide()
     PS -> IGS : setEnabled(false)
     IGS -> B : toglie i corpi, setEnabled(false)
-    IGS -> WV : clear()
+    IGS -> WV : clear(), tramite AreaController
     IGS -> KB : disable(inputManager)
     IGS -> MC : show()
     PS -> MS : setEnabled(true)
-    note right of MS
-      I progressi non vengono salvati:
-      il salvataggio arriva al passo 5
-    end note
 end
 
 @enduml

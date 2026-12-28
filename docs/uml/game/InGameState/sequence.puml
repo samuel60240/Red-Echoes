@@ -8,6 +8,7 @@ actor Utente
 participant "Main" as Main
 participant "Menu\n<<View>>" as Menu
 participant "GameFacade\n<<Controller>>" as GF
+participant "SaveStorage\n<<Model>>" as ST
 participant "DataManager\n<<Model>>" as DM
 participant "WorldInitializer\n<<Controller>>" as WI
 participant "MenuState\n<<Controller>>" as MS
@@ -29,23 +30,28 @@ alt New Game
     Utente -> Menu : click "New Game"
     Menu -> GF : newGame()
     GF -> GF : new GameState.Builder().build()
-    GF -> DM : createSave(data)
-else Continua (pulsante non ancora collegato)
+    GF -> ST : create(state)
+    ST -> DM : createSave(data)
+else Continua
+    Utente -> Menu : click "Continue"
     Menu -> GF : continueGame()
     GF -> DM : findLastSave()
     DM --> GF : id, oppure -1
-    GF -> GF : readState(id)
-    GF -> DM : getSaveData(id)
-    DM --> GF : data
+    GF -> ST : read(id)
+    ST -> DM : getSaveData(id)
+    DM --> ST : data
+    ST --> GF : state
     GF -> DM : selectSave(id)
     note right of DM
       Selezionato solo se lo stato è valido
     end note
-else Carica (pulsante non ancora collegato)
+else Carica
+    Utente -> Menu : scelta di un salvataggio
     Menu -> GF : loadGame(id)
-    GF -> GF : readState(id)
-    GF -> DM : getSaveData(id)
-    DM --> GF : data
+    GF -> ST : read(id)
+    ST -> DM : getSaveData(id)
+    DM --> ST : data
+    ST --> GF : state
     GF -> DM : selectSave(id)
     note right of DM
       Selezionato solo se lo stato è valido
@@ -56,7 +62,8 @@ break nessun salvataggio, dati non validi o errore di I/O
     GF --> Menu : false
     note right of GF
       Il mondo non parte e il menu resta visibile.
-      area mancante non è un errore: vale OPEN_WORLD
+      area o raccolti mancanti non sono un errore:
+      valgono OPEN_WORLD e lista vuota
     end note
 end
 
@@ -67,8 +74,13 @@ WI -> S ** : new GameSession(state)
 WI -> IGS : startGame(session)
 IGS -> S : getArea()
 S --> IGS : area
-IGS -> WV : showArea(area)
+IGS -> WV : loadArea(area)
 WV --> IGS : nodo dell'area
+IGS -> WV : showArea(nodo)
+note right of WV
+  Tramite AreaController:
+  vedi AreaController/sequence.puml
+end note
 IGS -> IGS : setEnabled(true)
 IGS -> S : getPosition()
 S --> IGS : posizione

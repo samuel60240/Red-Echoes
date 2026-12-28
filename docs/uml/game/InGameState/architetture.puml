@@ -44,7 +44,7 @@ class GameFacade <<Controller>> <<Facade>> {
   + newGame() : boolean
   + continueGame() : boolean
   + loadGame(id : int) : boolean
-  - readState(id : int) : GameState
+  + listSaves() : List<SaveInfo>
 }
 
 class WorldInitializer <<Controller>> {
@@ -61,7 +61,7 @@ class MenuState <<Controller>> <<AppState>> {
 
 class InGameState <<Controller>> <<AppState>> {
   - session : GameSession
-  + InGameState(worldView : WorldView)
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  saves : SaveController, worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
   + startGame(session : GameSession) : void
   + getSession() : GameSession
   # onEnable() : void
@@ -77,12 +77,19 @@ class GameSession <<Model>> {
   + toGameState() : GameState
 }
 
+class SaveStorage <<Model>> {
+  + create(state : GameState) : boolean
+  + read(id : int) : GameState
+  + list() : List<SaveInfo>
+}
+
 class GameState <<Model>> {
   - posizione : Vector3f
   - inventario : List<String>
   - capitolo : int
   - indizi : List<String>
   - area : Area
+  - raccolti : List<String>
   + getArea() : Area
 }
 
@@ -110,8 +117,9 @@ class DataManager <<Model>> <<Singleton>> {
 
 ' ===== View =====
 class WorldView <<View>> {
-  + WorldView(rootNode : Node, assetManager : AssetManager)
-  + showArea(area : Area) : Node
+  + WorldView(rootNode : Node, assetManager : AssetManager,\n  markerData : Function<MarkerInfo, Map<String, Object>>)
+  + loadArea(area : Area) : Node
+  + showArea(area : Node) : void
   + clear() : void
   - buildOpenWorld() : Node
   - buildLaboratory() : Node
@@ -128,26 +136,33 @@ BaseAppState <|-- InGameState
 Screen <|.. Menu
 MenuState --> Screen : show() / close()
 Menu --> GameFacade : newGame()
-GameFacade --> DataManager : JSON del GameState
+GameFacade *-- SaveStorage
+GameFacade --> DataManager : findLastSave\nselectSave
+SaveStorage --> DataManager : JSON del GameState
 GameFacade --> WorldInitializer : init(state)
-GameFacade ..> Builder : crea e ricostruisce lo stato
+GameFacade ..> Builder : crea lo stato iniziale
+SaveStorage ..> Builder : ricostruisce lo stato
 WorldInitializer ..> GameSession : <<create>>
 WorldInitializer --> InGameState : startGame(session)
 WorldInitializer --> AppState : setEnabled(false)
 InGameState --> GameSession : legge
-InGameState --> WorldView : showArea(area) / clear()
+InGameState ..> WorldView : loadArea / showArea / clear\ntramite AreaController
 GameSession --> GameState
 GameState +-- Builder
 GameState --> Area
 
-note bottom of GameFacade
-  readState(id) legge il JSON e ricostruisce lo stato
+note bottom of SaveStorage
+  read(id) legge il JSON e ricostruisce lo stato
   col Builder, che rifiuta i valori non validi.
   Se manca area usa OPEN_WORLD e il caricamento riesce:
   è il caso dei salvataggi creati finora da New Game.
+  Lo stesso vale per raccolti: se manca, lista vuota.
   Se area ha un valore sconosciuto, o manca un altro
   campo, il salvataggio non è valido.
+  Scrittura e altri dettagli: vedi SaveGame.
+end note
 
+note bottom of GameFacade
   continueGame() e loadGame(id) restituiscono false se:
   - il salvataggio non esiste o non è valido
   - c'è un errore di I/O
@@ -163,8 +178,9 @@ note top of GameFacade
     quindi prima di poterlo controllare.
   - Il menu usa già GameFacade: la dipendenza tra
     gioco e menu diventerebbe circolare.
-  LoadGameManager resta utile al menu per elencare
-  i salvataggi. Scelta da comunicare ai colleghi.
+  Per l'elenco dei salvataggi il menu usa listSaves():
+  LoadGameManager dà solo i numeri, senza area e data.
+  Scelta da comunicare ai colleghi.
 end note
 
 note bottom of WorldInitializer
@@ -202,7 +218,8 @@ end note
 note bottom of WorldView
   Una scena segnaposto per ogni Area: un Box come
   pavimento e qualche cubo, con materiali Unshaded.
-  showArea(area) sostituisce l'area già visibile.
+  loadArea() la costruisce, showArea() la mette
+  al posto di quella già visibile.
 end note
 
 note bottom of Area
@@ -217,8 +234,7 @@ note bottom of InGameState
   vedi Player/architetture.puml.
   Anche giocatore, cursore e pausa sono descritti lì.
 
-  onDisable() chiama WorldView.clear().
-  AreaController entra al passo 3, insieme
-  alla lettura degli oggetti marcati.
+  Dal passo 3 aree e oggetti marcati li gestisce
+  AreaController: vedi AreaController/architetture.puml.
 end note
 @enduml
