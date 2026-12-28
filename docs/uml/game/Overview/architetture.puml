@@ -14,6 +14,10 @@ class Main {
   + simpleInitApp() : void
 }
 
+interface AppState <<Library>> {
+  + setEnabled(active : boolean) : void
+}
+
 ' ===== Menu =====
 package "Menu (codice dei colleghi)" {
   interface Screen <<View>> {
@@ -34,7 +38,7 @@ class GameFacade <<Controller>> <<Facade>> {
   + newGame() : boolean
   + continueGame() : boolean
   + loadGame(id : int) : boolean
-  + saveGame(state : GameState) : boolean
+  + listSaves() : List<SaveInfo>
 }
 
 class WorldInitializer <<Controller>> {
@@ -52,13 +56,20 @@ class InGameState <<Controller>> <<AppState>> {
   # onDisable() : void
 }
 
+class PauseState <<Controller>> <<AppState>> {
+  + resume() : void
+  + returnToMenu() : void
+}
+
 class AreaController <<Controller>> {
-  + enterArea(area : Area) : void
+  + enterArea(session : GameSession, player : PlayerControl) : void
+  + changeArea(area : Area, arrivalId : String) : boolean
   + leaveArea() : void
 }
 
 class SaveController <<Controller>> <<AppState>> {
-  + requestSave() : void
+  + start(session : GameSession) : void
+  + requestSave(onDone : Consumer<Boolean>) : void
   + update(tpf : float) : void
 }
 
@@ -83,21 +94,20 @@ class MarkerBehaviourFactory <<Controller>> <<Factory>> {
 }
 
 interface Interactable <<Controller>> <<Control>> {
-  + getMarkerId() : String
   + getPrompt() : String
   + canInteract(session : GameSession) : boolean
   + interact(session : GameSession) : void
 }
 
+class DoorControl <<Controller>> <<Control>>
 class CollectibleControl <<Controller>> <<Control>>
 class TriggerControl <<Controller>> <<Control>>
 
 ' ===== Model =====
 class GameSession <<Model>> {
   + GameSession(state : GameState)
-  + collect(objectId : String) : void
-  + setObjectState(objectId : String, state : WorldObjectState) : void
-  + getObjectState(objectId : String) : Optional<WorldObjectState>
+  + collect(marker : MarkerInfo) : void
+  + isCollected(objectId : String) : boolean
   + reachCheckpoint(checkpointId : String) : void
   + enterArea(area : Area, position : Vector3f) : void
   + setPosition(position : Vector3f) : void
@@ -106,9 +116,7 @@ class GameSession <<Model>> {
 }
 
 interface GameSessionListener <<Model>> <<Observer>> {
-  + onObjectChanged(objectId : String, state : WorldObjectState) : void
-  + onCheckpointReached(checkpointId : String) : void
-  + onAreaChanged(area : Area) : void
+  + onProgress() : void
 }
 
 class GameState <<Model>> {
@@ -117,20 +125,22 @@ class GameState <<Model>> {
   - capitolo : int
   - indizi : List<String>
   - area : Area
-  - oggetti : Map<String, WorldObjectState>
+  - raccolti : List<String>
 }
 
-class WorldObjectState <<Model>> <<record>> {
-  + collected : boolean
-  + open : boolean
-  + unlocked : boolean
-  + params : Map<String, String>
+class SaveStorage <<Model>> {
+  + create(state : GameState) : boolean
+  + overwrite(state : GameState, fileThread : Executor) : PendingSave
+  + complete(save : PendingSave) : boolean
+  + read(id : int) : GameState
+  + list() : List<SaveInfo>
 }
 
 class MarkerInfo <<Model>> <<record>> {
-  + type : String
+  + type : MarkerType
   + id : String
   + params : Map<String, String>
+  + key(area : Area) : String
 }
 
 class DataManager <<Model>> <<Singleton>> {
@@ -150,9 +160,16 @@ enum Area <<Model>> {
 
 ' ===== View =====
 class WorldView <<View>> {
-  + showArea(area : Area) : Node
-  + bindObject(objectId : String, object : Spatial) : void
+  + loadArea(area : Area) : Node
+  + showArea(area : Node) : void
+  + findObject(ray : Ray) : Optional<Spatial>
+  + removeObject(object : Spatial) : void
   + clear() : void
+}
+
+class PauseMenu <<View>> {
+  + show() : void
+  + hide() : void
 }
 
 class HudState <<View>> <<AppState>> {
@@ -171,40 +188,55 @@ Menu --> GameFacade : newGame()\ncontinueGame() / loadGame(id)
 
 ' ===== Relazioni: Controller =====
 GameFacade --> WorldInitializer : init(state)
-GameFacade --> DataManager : JSON del GameState
+GameFacade *-- SaveStorage
+GameFacade --> DataManager : findLastSave / selectSave
+SaveStorage --> DataManager : JSON del GameState
 WorldInitializer ..> GameSession : <<create>>
-WorldInitializer --> MenuState : disattiva
+WorldInitializer --> AppState : disattiva il menu
+AppState <|.. MenuState
 WorldInitializer --> InGameState : startGame(session)
 InGameState *-- AreaController
 InGameState *-- PlayerControl
+PauseState --> InGameState : ferma / riprende
+PauseState --> PauseMenu : show() / hide()
+PauseState --> AppState : riattiva il menu
 InGameState --> InteractionState : attiva / disattiva
 InGameState --> SaveController : attiva / disattiva
-InGameState --> HudState : attiva / disattiva
-AreaController --> WorldView : showArea(area)
+AreaController --> WorldView : loadArea / showArea
 AreaController --> MapScanner : scan(area)
 AreaController --> MarkerBehaviourFactory : attach(...)
 MapScanner --> MarkerParser
-MapScanner ..> MarkerInfo : <<create>>
+MarkerParser ..> MarkerInfo : <<create>>
+MarkerBehaviourFactory ..> DoorControl : <<create>>
 MarkerBehaviourFactory ..> CollectibleControl : <<create>>
 MarkerBehaviourFactory ..> TriggerControl : <<create>>
+Interactable <|.. DoorControl
 Interactable <|.. CollectibleControl
+DoorControl ..> AreaController : changeArea(...)
 InteractionState --> Interactable : interact(session)
-InteractionState --> HudState : showPrompt(...)
-SaveController --> GameFacade : saveGame(state)
-SaveController --> HudState : showMessage(...)
+InteractionState --> HudState : attiva / disattiva\nshowPrompt(...)
+InteractionState --> WorldView : findObject(ray)
+CollectibleControl --> WorldView : removeObject(...)
+CollectibleControl --> HudState : showMessage(...)
+SaveController --> SaveStorage : overwrite / complete
+SaveController --> HudState : showSaveMessage(...)
+PauseState --> SaveController : requestSave(...)
 
 ' ===== Relazioni: verso il Model =====
 PlayerControl --> GameSession : setPosition(...)
-CollectibleControl ..> GameSession : collect(id)
-TriggerControl --> GameSession : reachCheckpoint(id)\nenterArea(area, position)
+CollectibleControl ..> GameSession : collect(marker)
+TriggerControl --> GameSession : reachCheckpoint(id)
+AreaController --> GameSession : enterArea(area, position)
 GameSession ..> GameState : legge e crea
-GameState o-- "0..*" WorldObjectState
 GameState --> Area
 GameSession o-- "0..*" GameSessionListener : notifica
 GameSessionListener <|.. SaveController
-GameSessionListener <|.. AreaController
-GameSessionListener <|.. WorldView
-WorldView ..> GameSession : legge
+
+note bottom of MenuState
+  Sta in menu.controller. Il gioco lo conosce
+  solo come AppState: la dipendenza va
+  solo dal menu verso il gioco.
+end note
 
 note bottom of GameSessionListener
   Unico collegamento dal Model verso l'esterno.
@@ -213,24 +245,29 @@ note bottom of GameSessionListener
 end note
 
 note bottom of GameState
-  Campi nuovi: area e oggetti.
-  oggetti contiene solo ciò che differisce
-  dalla mappa iniziale (FR-09).
-  Gli id sono unici in tutto il gioco,
-  non solo dentro un'area.
+  Campi nuovi: area e raccolti.
+  raccolti: chiavi degli oggetti raccolti (FR-09).
+  La chiave è area + "/" + id, per esempio
+  LABORATORY/porta_1: l'id è unico solo nella
+  sua area. objectId è sempre questa chiave.
+  raccolti dice quali oggetti sono stati raccolti,
+  inventario e indizi che cosa si è ottenuto
+  (parametro item del marcatore).
   Nei salvataggi vecchi i due campi mancano:
-  si usano OPEN_WORLD e mappa vuota.
+  si usano OPEN_WORLD e lista vuota.
 end note
 
 note bottom of DataManager
   loadLastSave(): usato da ContinueGameManager
+  Si usa solo dal thread di gioco. Scrive lui id,
+  lastUsed e savedAt (data, solo da mostrare).
 end note
 
 note bottom of SaveController
-  Salva ai checkpoint, a ogni raccolta
+  Salva a ogni raccolta, a ogni cambio di area
   e su richiesta del giocatore.
-  La copia dei dati si crea nel thread di gioco,
-  la scrittura avviene in un solo altro thread.
+  Tutto avviene nel thread di gioco, tranne la
+  scrittura del file, in un solo altro thread.
   Richieste durante una scrittura: ne resta una
   sola in attesa, con i dati più recenti.
   Alla disattivazione aspetta la fine
@@ -241,6 +278,14 @@ note bottom of WorldView
   Aree segnaposto costruite nel codice
   (Box, Sphere, Quad). Con gli asset veri
   cambia solo questa classe.
+
+  Scala: 1 unità = 1 metro. Gli asset vanno esportati
+  da Blender in metri e con scala 1.
+end note
+
+note bottom of HudState
+  Mirino, "Premi E" e messaggi: nascosti
+  in pausa e nel menu.
 end note
 
 note bottom of MarkerParser
@@ -249,8 +294,21 @@ note bottom of MarkerParser
 end note
 
 note bottom of Menu
-  onContinueGame() e onLoadGame() li collega
-  il collega: qui sono indicati solo i metodi
-  offerti da GameFacade.
+  onContinueGame() e onLoadGame() si collegano
+  al passo 5, con il minimo di modifiche al codice
+  del collega (vedi SaveGame).
+end note
+note as Roadmap
+  <b>Roadmap attuale: si chiude con il passo 5</b> (salvataggio).
+  La mappa resta quella segnaposto.
+
+  <b>Rimandati, non dimenticati:</b>
+  - passo 6: zone bloccate (TriggerControl, canInteract,
+    reachCheckpoint, stato aperto/chiuso degli oggetti)
+    ed evidenziazione degli oggetti in modalità facile
+  - passo 7: animazioni
+  - passo 8: audio, poi testi nel file delle traduzioni
+    e font dell'HUD con tutte le lettere accentate
+  - passo 9: asset veri e notazione definitiva dei marcatori
 end note
 @enduml
