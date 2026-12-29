@@ -61,8 +61,6 @@ public class Menu implements Screen, MenuView {
         exitBtn.addClickCommands(source -> facade.ExitButton());
 
         statusLabel = rootContainer.addChild(new Label(""));
-        rootContainer.setCullHint(Node.CullHint.Always);
-        guiNode.attachChild(rootContainer);
     }
 
     /** Preferred size of the window, used to center it on screen. */
@@ -93,7 +91,9 @@ public class Menu implements Screen, MenuView {
     @Override
     public void close() {
         if (rootContainer != null) {
-            rootContainer.setCullHint(Node.CullHint.Always);
+            // Hidden screens are detached, not just culled: Lemur also picks culled spatials,
+        // so an invisible menu would still catch the mouse over other windows (e.g. the pause menu).
+            rootContainer.removeFromParent();
         }
     }
 
@@ -106,8 +106,8 @@ public class Menu implements Screen, MenuView {
 
     @Override
     public void show() {
-        if (rootContainer != null) {
-            rootContainer.setCullHint(Node.CullHint.Inherit);
+        if (rootContainer != null && rootContainer.getParent() == null) {
+            guiNode.attachChild(rootContainer);
         }
     }
 }

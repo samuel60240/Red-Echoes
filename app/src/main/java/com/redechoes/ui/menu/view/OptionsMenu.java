@@ -84,8 +84,6 @@ public class OptionsMenu implements Screen {
         });
 
         statusLabel = rootContainer.addChild(new Label(""));
-        rootContainer.setCullHint(Node.CullHint.Always);
-        guiNode.attachChild(rootContainer);
     }
 
     private static Container page() {
@@ -196,7 +194,9 @@ public class OptionsMenu implements Screen {
         this.visible = false;
         keyCapture.cancel();
         if (rootContainer != null) {
-            rootContainer.setCullHint(Node.CullHint.Always);
+            // Hidden screens are detached, not just culled: Lemur also picks culled spatials,
+        // so an invisible menu would still catch the mouse over other windows (e.g. the pause menu).
+            rootContainer.removeFromParent();
         }
         if (confirmDialog != null) {
             confirmDialog.removeFromParent();
@@ -207,8 +207,8 @@ public class OptionsMenu implements Screen {
     @Override
     public void show() {
         this.visible = true;
-        if (rootContainer != null) {
-            rootContainer.setCullHint(Node.CullHint.Inherit);
+        if (rootContainer != null && rootContainer.getParent() == null) {
+            guiNode.attachChild(rootContainer);
         }
     }
 
