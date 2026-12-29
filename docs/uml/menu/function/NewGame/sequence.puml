@@ -1,51 +1,121 @@
 @startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
 actor Utente
-participant NewGameButton
-participant GameFacade
-participant DataManager
-participant GameMap
-participant Player
-participant ItemCreator
-participant GameState
+participant "Main" as Main
+participant "Menu" as Menu
+participant "MenuFacade" as MF
+participant "NewGameCommand" as NGC
+participant "GameFacade" as GF
+participant "GameState.Builder" as Builder
+participant "GameState" as GS
+participant "Gson\n<<Library>>" as Gson
+participant "DataManager\n<<Singleton>>" as DM
+participant "SaveFileManager" as SFM
+participant "WorldInitializer" as WI
 
-Utente -> NewGameButton : click
-NewGameButton -> GameFacade : newGame()
+== 1. Avvio del gioco (Main.simpleInitApp) ==
 
-' --- controllo slot libero ---
-GameFacade -> DataManager : getInstance()
-DataManager --> GameFacade : instance
+activate Main
+Main -> DM : setSaveDirectory(Path.of("saves"))
+Main -> DM : getInstance()
+activate DM
+note right of DM
+  Al primo accesso legge i salvataggi
+  esistenti dalla cartella
+end note
+DM --> Main : dataManager
+deactivate DM
+Main -> GF ** : new GameFacade(dataManager, new WorldInitializer())
+Main -> Menu ** : new Menu(guiNode, this::stop)
+Main -> Menu : setGameFacade(gameFacade)
+Main -> Menu : showMenu()
+deactivate Main
 
-loop slot = 0..3
-  GameFacade -> DataManager : isSlotEmpty(slot)
-  DataManager --> GameFacade : boolean
+== 2. Click su New Game ==
+
+Utente -> Menu : click "New Game"
+activate Menu
+Menu -> MF : NewGameButton()
+activate MF
+MF -> NGC : execute()
+activate NGC
+NGC -> Menu : onNewGame()
+activate Menu
+Menu -> GF : newGame()
+activate GF
+
+== 3. Creazione dello stato ==
+
+GF -> Builder ** : new Builder()
+GF -> Builder : build()
+activate Builder
+Builder -> GS ** : new GameState(this)
+note right of GS
+  Valori di default:
+  posizione (0,0,0), inventario [],
+  capitolo 1, indizi []
+end note
+Builder --> GF : state
+deactivate Builder
+GF -> Gson : toJsonTree(state)
+activate Gson
+Gson --> GF : data : JsonObject
+deactivate Gson
+
+== 4. Salvataggio ==
+
+GF -> DM : createSave(data)
+activate DM
+DM -> DM : writeSave(id, data.deepCopy())
+note right of DM
+  Aggiunge id e lastUsed.
+  Se la cartella non è impostata si ferma qui
+  con IllegalStateException: toJson e write
+  non vengono chiamati
+end note
+DM -> Gson : toJson(data)
+activate Gson
+Gson --> DM : testo
+deactivate Gson
+DM -> SFM : write(testo)
+note right of SFM
+  Scrive in saves/save_<id>.json
+  (crea la cartella se manca)
+end note
+
+alt scrittura riuscita
+    SFM --> DM : true
+    DM --> GF : id
+    note right of DM
+      nextId++, currentSave = id
+    end note
+    GF -> WI : init(state)
+    activate WI
+    WI --> GF
+    deactivate WI
+    GF --> Menu : true
+    Menu -> Menu : showStatus("Nuova partita creata")
+else scrittura fallita o cartella non impostata
+    DM --> GF : UncheckedIOException / IllegalStateException
+    GF --> Menu : false
+    note right of GF
+      Il mondo non viene avviato
+    end note
+    Menu -> Menu : showStatus("Impossibile creare il salvataggio")
 end
 
-alt nessuno slot libero
-  GameFacade --> NewGameButton : false
-else slot libero trovato
-
-  ' --- creazione mappa e player ---
-  GameFacade -> GameMap ** : new GameMap()
-  GameFacade -> GameMap : getSpawnPoint()
-  GameMap --> GameFacade : spawn
-  GameFacade -> Player ** : new Player(spawn)
-
-  ' --- creazione item (Factory Method) ---
-  loop per ogni item
-    GameFacade -> ItemCreator : createItem(position)
-    ItemCreator --> GameFacade : GameItem
-  end
-
-  ' --- stato e salvataggio ---
-  GameFacade -> GameState ** : new GameState(player, map, items)
-  GameFacade -> GameState : toJson()
-  GameState --> GameFacade : json
-
-  ' se createSave() resta senza parametri, modifica questa riga
-  GameFacade -> DataManager : createSave(json)
-  DataManager --> GameFacade
-
-  GameFacade --> NewGameButton : true
-end
+deactivate DM
+deactivate GF
+Menu --> NGC
+deactivate Menu
+NGC --> MF
+deactivate NGC
+MF --> Menu
+deactivate MF
+deactivate Menu
 
 @enduml

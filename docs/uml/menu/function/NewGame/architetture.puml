@@ -1,6 +1,5 @@
 @startuml
 hide empty members
-skinparam linetype ortho
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontSize 14
@@ -10,13 +9,43 @@ skinparam class {
   ArrowColor #8B1E1E
 }
 
-' ===== Interfaccia utente =====
-class NewGameButton {
-  + onClick() : void
+' ===== Avvio dell'applicazione =====
+class Main {
+  + simpleInitApp() : void
+}
+
+' ===== Menu =====
+package "Menu (codice dei colleghi)" {
+  interface MenuActionTarget {
+    + onNewGame() : void
+  }
+
+  interface Command {
+    + execute() : void
+  }
+
+  class NewGameCommand {
+    - target : MenuActionTarget
+    + execute() : void
+  }
+
+  class MenuFacade <<Facade>> {
+    + NewGameButton() : void
+  }
+
+  class Menu {
+    - gameFacade : GameFacade
+    - lastStatusMessage : String
+    + setGameFacade(gameFacade : GameFacade) : void
+    + onNewGame() : void
+    + getLastStatusMessage() : String
+    - showStatus(message : String) : void
+  }
 }
 
 ' ===== Facade =====
 class GameFacade <<Facade>> {
+  + GameFacade(dataManager : DataManager, worldInitializer : WorldInitializer)
   + newGame() : boolean
 }
 
@@ -55,14 +84,18 @@ class DataManager <<Singleton>> {
   - currentSave : int = -1
   --
   + {static} getInstance() : DataManager
+  + {static} setSaveDirectory(dir : Path) : void
+  + {static} reset() : void
+  + createSave() : int
   + createSave(data : JsonObject) : int
   + selectSave(id : int) : void
   + overwriteSave() : void
   + deleteSave(id : int) : void
-  + loadLastSave() : int
+  + loadLastSave() : void
   + getCurrentSave() : int
   + getSaveCount() : int
   - writeSave(id : int) : void
+  - writeSave(id : int, data : JsonObject) : void
   - loadFromDisk() : void
 }
 
@@ -84,7 +117,15 @@ class WorldInitializer {
 }
 
 ' ===== Relazioni =====
-NewGameButton -right-> GameFacade : newGame()
+Menu --> MenuFacade : click su New Game
+MenuFacade --> NewGameCommand : execute()
+NewGameCommand --> MenuActionTarget : onNewGame()
+MenuActionTarget <|.. Menu
+Command <|.. NewGameCommand
+Menu --> GameFacade : newGame()
+Main ..> DataManager : setSaveDirectory("saves")
+Main ..> GameFacade : <<create>>
+Main ..> Menu : setGameFacade(gameFacade)
 GameFacade -down-> Builder : new Builder().build()
 Builder .right.> GameState : <<create>>
 GameState +-- Builder
@@ -101,7 +142,20 @@ note top of GameFacade
   2. lo converte in JSON con Gson
   3. lo passa al DataManager (createSave)
   4. avvia il mondo con WorldInitializer
-  Restituisce false se il salvataggio fallisce.
+  Restituisce false se il salvataggio fallisce:
+  - errore di I/O (UncheckedIOException)
+  - cartella non impostata (IllegalStateException)
+  In quel caso il mondo non parte.
+end note
+
+note bottom of Menu
+  onNewGame() mostra l'esito di newGame():
+  - true: "Nuova partita creata"
+  - false: "Impossibile creare il salvataggio"
+  Senza GameFacade mostra "Work in progress",
+  come prima.
+  Per ora il menu resta visibile, finché
+  WorldInitializer non avvia il mondo.
 end note
 
 note bottom of Builder
@@ -115,6 +169,6 @@ note bottom of SaveFileManager
   File save_<id>.json con
   { id, lastUsed, posizione, inventario,
     capitolo, indizi }.
-  Scrittura atomica (file temporaneo).
+  write() restituisce false se la scrittura fallisce.
 end note
 @enduml

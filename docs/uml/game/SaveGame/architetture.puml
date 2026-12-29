@@ -1,0 +1,234 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
+
+' ===== Controller =====
+class InGameState <<Controller>> <<AppState>> {
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  saves : SaveController, worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  # onEnable() : void
+  # onDisable() : void
+}
+
+class PauseState <<Controller>> <<AppState>> {
+  - leaving : boolean
+  + PauseState(inGameState : InGameState, saves : SaveController,\n  pauseMenu : PauseMenu, menuState : AppState)
+  + resume() : void
+  + save() : void
+  + returnToMenu() : void
+}
+
+class SaveController <<Controller>> <<AppState>> {
+  - {static} EXIT_WAIT_SECONDS : int = 5
+  + SaveController(storage : SaveStorage, hud : HudState,\n  fileThread : ExecutorService)
+  + start(session : GameSession) : void
+  + requestSave(onDone : Consumer<Boolean>) : void
+  + onProgress() : void
+  + update(tpf : float) : void
+  # onDisable() : void
+}
+
+class GameFacade <<Controller>> <<Facade>> {
+  + newGame() : boolean
+  + continueGame() : boolean
+  + loadGame(id : int) : boolean
+  + listSaves() : List<SaveInfo>
+}
+
+' ===== Model =====
+class SaveStorage <<Model>> {
+  + SaveStorage(dataManager : DataManager)
+  + create(state : GameState) : boolean
+  + overwrite(state : GameState, fileThread : Executor) : PendingSave
+  + complete(save : PendingSave) : boolean
+  + read(id : int) : GameState
+  + list() : List<SaveInfo>
+}
+
+class SaveInfo <<Model>> <<record>> {
+  + id : int
+  + area : Area
+  + savedAt : Optional<Instant>
+}
+
+class GameSession <<Model>> {
+  + addListener(listener : GameSessionListener) : void
+  + collect(marker : MarkerInfo) : void
+  + enterArea(area : Area, position : Vector3f) : void
+  + isCollected(key : String) : boolean
+  + toGameState() : GameState
+}
+
+class PendingSave <<Model>> {
+  + isDone() : boolean
+}
+
+interface GameSessionListener <<Model>> <<Observer>> {
+  + onProgress() : void
+}
+
+class GameState <<Model>> {
+  - posizione : Vector3f
+  - inventario : List<String>
+  - capitolo : int
+  - indizi : List<String>
+  - area : Area
+  - raccolti : List<String>
+}
+
+class DataManager <<Model>> <<Singleton>> {
+  + createSave(data : JsonObject) : int
+  + overwriteSave(data : JsonObject) : void
+  + overwriteSave(data : JsonObject, fileThread : Executor) : PendingSave
+  + completeSave(save : PendingSave) : boolean
+  + getSaveData(id : int) : JsonObject
+  + listSavesByLastUse() : List<Integer>
+  + findLastSave() : int
+  + selectSave(id : int) : void
+}
+
+' ===== View =====
+class PauseMenu <<View>> {
+  + setActions(resume : Runnable, save : Runnable, mainMenu : Runnable) : void
+  + showStatus(text : String) : void
+}
+
+class HudState <<View>> <<AppState>> {
+  + showMessage(text : String) : void
+  + showSaveMessage(text : String) : void
+}
+
+class LoadGameMenu <<View>> {
+  - {static} PAGE_SIZE : int = 5
+  + LoadGameMenu(fatherScreen : Screen, gameFacade : GameFacade, guiNode : Node)
+  + setPosition(x : float, y : float) : void
+  + show() : void
+  + close() : void
+}
+
+interface Screen <<View>> {
+  + show() : void
+  + close() : void
+}
+
+class Menu <<View>> {
+  - loadGameMenu : LoadGameMenu
+  + onContinueGame() : void
+  + onLoadGame() : void
+}
+
+' ===== Relazioni =====
+InGameState --> SaveController : start(session)\ndisattiva
+PauseState --> SaveController : requestSave(...)
+PauseState --> InGameState : riprende / termina
+PauseState --> PauseMenu : showStatus(...)
+SaveController --> SaveStorage : overwrite(...) / complete(...)
+SaveController --> PendingSave : isDone()
+DataManager ..> PendingSave : <<create>>
+SaveController --> GameSession : addListener / toGameState
+SaveController --> HudState : showSaveMessage(...)
+GameSessionListener <|.. SaveController
+GameSession o-- "0..*" GameSessionListener : notifica
+GameSession ..> GameState : legge e crea
+GameFacade *-- SaveStorage
+GameFacade --> DataManager : findLastSave\nselectSave
+SaveStorage --> DataManager : JSON
+SaveStorage ..> GameState : legge e scrive
+SaveStorage ..> SaveInfo : <<create>>
+Screen <|.. Menu
+Screen <|.. LoadGameMenu
+Menu --> LoadGameMenu : show()
+Menu --> GameFacade : continueGame()
+LoadGameMenu --> GameFacade : listSaves() / loadGame(id)
+LoadGameMenu ..> SaveInfo : legge
+
+note bottom of SaveController
+  Attivo per tutta la partita, anche in pausa.
+  Chi chiede un salvataggio non aspetta: la richiesta
+  viene servita da update(), nel thread di gioco, che
+  crea la copia con toGameState() e chiama overwrite().
+  Nell'altro thread (fileThread, uno solo)
+  va SOLO la scrittura del file.
+  Quando isDone() è vero, update() chiama complete().
+  Richieste durante una scrittura: ne parte una sola
+  dopo, con i dati più recenti.
+  L'esito torna nel thread di gioco: solo lì si
+  toccano HUD, menu e partita.
+  Chiudendo il gioco aspetta le scritture in corso,
+  al massimo EXIT_WAIT_SECONDS.
+end note
+
+note bottom of GameSessionListener
+  onProgress(): dopo una raccolta o un cambio di
+  area, non quando il giocatore si muove.
+  Il Model conosce solo questa interfaccia.
+end note
+
+note bottom of GameState
+  raccolti: chiavi AREA/id degli oggetti raccolti.
+  Caricando la partita non ricompaiono.
+  Salvataggio vecchio, senza raccolti: lista vuota,
+  e si carica lo stesso.
+end note
+
+note bottom of SaveStorage
+  Unico posto che traduce tra GameState e JSON:
+  prima lo faceva GameFacade.
+  complete() restituisce false se la scrittura
+  è fallita: resta il salvataggio precedente.
+  list(): dall'ultimo usato (lastUsed). I salvataggi
+  non validi non compaiono.
+end note
+
+note bottom of DataManager
+  NON è pensato per più thread: overwriteSave,
+  completeSave e tutto il resto si chiamano
+  solo dal thread di gioco.
+  overwriteSave(data, fileThread) prepara il testo e
+  affida a fileThread solo la scrittura del file.
+  completeSave() aggiorna i dati in memoria, e solo
+  se la scrittura è riuscita. Un test lo verifica.
+
+  Campi scritti dal DataManager: id, lastUsed e savedAt.
+  savedAt = data del salvataggio (ISO-8601, UTC),
+  scritta da createSave e overwriteSave. Serve solo
+  per mostrarla: l'ordine resta quello di lastUsed.
+  selectSave non la cambia: caricare non è salvare.
+end note
+
+note bottom of PauseState
+  "Salva partita": sovrascrive il salvataggio corrente
+  e mostra l'esito nel menu di pausa.
+  "Torna al menu": salva e poi esce. Se il salvataggio
+  fallisce resta in pausa con l'errore; premendo di
+  nuovo si esce senza salvare.
+  Riprendendo la partita l'uscita è annullata.
+end note
+
+note bottom of HudState
+  showSaveMessage(): riga separata, così "Partita
+  salvata" non copre "Indizio raccolto".
+end note
+
+note bottom of Menu
+  Uniche modifiche al codice del collega:
+  il corpo di onContinueGame() e onLoadGame(),
+  e il campo loadGameMenu.
+  Senza GameFacade o senza interfaccia grafica
+  resta "Work in progress", come adesso.
+end note
+
+note bottom of LoadGameMenu
+  File nuovo in menu.view, fatto come OptionsMenu.
+  Per esempio: Partita 3 - Laboratorio - 24/12/2026 18:16.
+  savedAt è in UTC: qui si mostra nell'ora locale.
+  Senza data nei salvataggi vecchi.
+  Cinque per pagina, con pulsanti per cambiarla.
+end note
+@enduml

@@ -7,18 +7,20 @@ class DataManager <<Singleton>> {
   - {static} saveDirectory : Path
   - saves : Map<Integer, JsonObject>
   - nextId : int
+  - nextSequence : int
   - currentSave : int = -1
   --
   - DataManager()
   + {static} getInstance() : DataManager
-  ~ {static} reset() : void
-  ~ {static} setSaveDirectory(dir : Path) : void
+  + {static} reset() : void
+  + {static} setSaveDirectory(dir : Path) : void
   + listSaves() : List<Integer>
   + getSaveCount() : int
   + exists(id : int) : boolean
   + createSave() : int
+  + createSave(data : JsonObject) : int
   + selectSave(id : int) : void
-  ~ getCurrentSave() : int
+  + getCurrentSave() : int
   + overwriteSave() : void
   + deleteSave(id : int) : void
   + loadLastSave() : void
@@ -52,6 +54,10 @@ note right of DataManager
   currentSave = -1: nessun salvataggio selezionato.
   createSave() crea un nuovo salvataggio, lo seleziona
   e ne restituisce l'id.
+  createSave(data) salva anche i dati della partita:
+  li copia (deepCopy) e rifiuta null con
+  IllegalArgumentException. id e lastUsed
+  li assegna sempre il DataManager.
   overwriteSave() sovrascrive il salvataggio selezionato.
   setSaveDirectory(dir): cartella dei salvataggi;
   nei test si passa la @TempDir.
@@ -60,9 +66,9 @@ end note
 
 note bottom of SaveFileManager
   Ogni salvataggio è un file: dir/save_<id>.json.
-  write() scrive prima su tempFile e poi lo rinomina
-  su saveFile, così un arresto improvviso
-  non corrompe il salvataggio.
+  write() scrive direttamente su saveFile, creando
+  la cartella se manca; restituisce false se fallisce.
+  tempFile è dichiarato ma non ancora usato.
   Non è un Singleton: OptionDataManager usa
   un'istanza propria con un altro file.
 end note
