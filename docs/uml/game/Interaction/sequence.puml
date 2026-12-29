@@ -1,0 +1,102 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+actor Utente
+participant "InGameState\n<<Controller>>" as IGS
+participant "InteractionState\n<<Controller>>" as IS
+participant "Interactable\n<<Controller>>" as I
+participant "AreaController\n<<Controller>>" as AC
+participant "GameSession\n<<Model>>" as S
+participant "PlayerCamera\n<<View>>" as PC
+participant "WorldView\n<<View>>" as WV
+participant "HudState\n<<View>>" as HUD
+
+== 1. Inizio della partita ==
+
+IGS -> AC : enterArea(session, player)
+AC -> WV : loadArea(area)
+note right of WV
+  Prepara i dati di collisione
+end note
+WV --> AC : nodo dell'area
+loop ogni oggetto da raccogliere
+    AC -> S : isCollected(chiave)
+    S --> AC : sì / no
+    note over AC
+      Già raccolto: tolto dal nodo.
+      Altrimenti: resta, ma fuori
+      dal corpo fisico dell'area
+    end note
+end
+AC -> WV : showArea(nodo)
+IGS -> IS : start(session)
+IS -> HUD : clear()
+IS -> HUD : setEnabled(true)
+note right of HUD
+  Compare il mirino. Nel menu
+  l'HUD era nascosto
+end note
+
+== 2. Oggetto puntato, a ogni frame ==
+
+IS -> PC : getViewRay()
+PC --> IS : raggio dalla telecamera
+IS -> IS : limite = MAX_DISTANCE
+IS -> WV : findObject(raggio)
+WV --> IS : oggetto più vicino, oppure vuoto
+IS -> IS : risale i genitori fino a un Interactable
+alt trovato
+    IS -> I : getPrompt()
+    I --> IS : testo
+    IS -> HUD : showPrompt("Premi E - " + testo)
+else niente da usare
+    IS -> HUD : hidePrompt()
+end
+
+== 3. Uso di una porta ==
+
+Utente -> IGS : tasto E premuto
+IGS -> IS : interact()
+IS -> IS : cerca l'oggetto puntato (come al punto 2)
+IS -> I : interact(session)
+note right of I
+  DoorControl
+end note
+I -> AC : changeArea(area, arrivalId)
+note over AC
+  Come al passo 3. Anche qui toglie
+  gli oggetti già raccolti
+end note
+
+== 4. Raccolta di un oggetto ==
+
+Utente -> IGS : tasto E premuto
+IGS -> IS : interact()
+IS -> IS : cerca l'oggetto puntato (come al punto 2)
+IS -> I : interact(session)
+note right of I
+  CollectibleControl
+end note
+I -> S : collect(marker)
+S -> S : segna raccolta la chiave AREA/id
+S -> S : aggiunge item all'inventario (EQUIPMENT)\no agli indizi (CLUE)
+I -> WV : removeObject(oggetto)
+I -> HUD : showMessage("Indizio raccolto")
+HUD -> HUD : dopo 3 secondi lo nasconde
+
+== 5. Pausa e ritorno al menu ==
+
+IGS -> IS : setEnabled(false)
+IS -> HUD : setEnabled(false)
+note right of HUD
+  Mirino, "Premi E" e messaggio sono
+  nascosti in pausa e nel menu
+end note
+opt Riprendi
+    IGS -> IS : setEnabled(true)
+    IS -> HUD : setEnabled(true)
+end
+@enduml

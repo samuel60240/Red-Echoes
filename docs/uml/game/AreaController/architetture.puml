@@ -1,0 +1,191 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B1E1E
+  ArrowColor #8B1E1E
+}
+
+' ===== Librerie =====
+class BulletAppState <<Library>> {
+  + getPhysicsSpace() : PhysicsSpace
+}
+
+' ===== Controller =====
+class InGameState <<Controller>> <<AppState>> {
+  + InGameState(areas : AreaController, interaction : InteractionState,\n  saves : SaveController, worldView : WorldView, physics : BulletAppState,\n  camera : PlayerCamera, cursor : MouseCursor, keys : KeyBindings)
+  + startGame(session : GameSession) : void
+  # onEnable() : void
+  # onDisable() : void
+}
+
+class AreaController <<Controller>> {
+  + AreaController(worldView : WorldView, physics : BulletAppState,\n  scanner : MapScanner, behaviours : MarkerBehaviourFactory)
+  + enterArea(session : GameSession, player : PlayerControl) : void
+  + changeArea(area : Area, arrivalId : String) : boolean
+  + leaveArea() : void
+}
+
+class PlayerControl <<Controller>> <<Control>> {
+  + moveTo(position : Vector3f) : void
+  + turnTo(yaw : float) : void
+}
+
+interface MarkerParser <<Controller>> {
+  + parse(name : String, userData : Map<String, Object>) : Optional<MarkerInfo>
+}
+
+class PlaceholderMarkerParser <<Controller>> {
+  + parse(name : String, userData : Map<String, Object>) : Optional<MarkerInfo>
+  + toUserData(marker : MarkerInfo) : Map<String, Object>
+}
+
+class MapScanner <<Controller>> {
+  + MapScanner(parser : MarkerParser)
+  + scan(area : Node) : Map<MarkerInfo, Spatial>
+}
+
+class MarkerBehaviourFactory <<Controller>> <<Factory>> {
+  + register(type : MarkerType, creator : Function<MarkerInfo, Control>) : void
+  + attach(marker : MarkerInfo, object : Spatial) : void
+}
+
+class DoorControl <<Controller>> <<Control>> {
+  + DoorControl(marker : MarkerInfo, changeArea : BiConsumer<Area, String>)
+  + getPrompt() : String
+  + interact(session : GameSession) : void
+}
+
+' ===== Model =====
+class MarkerInfo <<Model>> <<record>> {
+  + type : MarkerType
+  + id : String
+  + params : Map<String, String>
+  + key(area : Area) : String
+}
+
+enum MarkerType <<Model>> {
+  DOOR
+  ARRIVAL
+  EQUIPMENT
+  CLUE
+}
+
+class GameSession <<Model>> {
+  + enterArea(area : Area, position : Vector3f) : void
+  + getArea() : Area
+  + getPosition() : Vector3f
+}
+
+enum Area <<Model>> {
+  OPEN_WORLD
+  LABORATORY
+}
+
+' ===== View =====
+class WorldView <<View>> {
+  + WorldView(rootNode : Node, assetManager : AssetManager,\n  markerData : Function<MarkerInfo, Map<String, Object>>)
+  + loadArea(area : Area) : Node
+  + showArea(area : Node) : void
+  + addPlayer(player : Node) : void
+  + clear() : void
+}
+
+' ===== Relazioni =====
+InGameState *-- AreaController : enterArea / leaveArea
+InGameState *-- PlayerControl
+AreaController --> PlayerControl : moveTo / turnTo
+AreaController --> WorldView : loadArea / showArea / clear
+AreaController --> BulletAppState : aggiunge e toglie\nil corpo dell'area
+AreaController --> MapScanner : scan(area)
+AreaController --> MarkerBehaviourFactory : attach(...)
+AreaController --> GameSession : enterArea(...)
+MapScanner --> MarkerParser : parse(...)
+MarkerParser <|.. PlaceholderMarkerParser
+MarkerParser ..> MarkerInfo : <<create>>
+MarkerBehaviourFactory ..> DoorControl : <<create>>
+DoorControl ..> AreaController : changeArea(...)\ntramite callback
+MarkerInfo --> MarkerType
+GameSession --> Area
+WorldView ..> MarkerInfo : legge
+
+note bottom of PlaceholderMarkerParser
+  NOTAZIONE SEGNAPOSTO, non definitiva.
+  Unico file che la conosce. Legge le proprietà
+  (user data) dell'oggetto:
+    marker_type  = "door", "arrival",
+                   "equipment" oppure "clue"
+    marker_id    = id stabile e unico
+    marker_<nome> = parametro <nome>
+  Oggetto senza marker_type: non è marcato.
+  Con quella vera si cambia solo questo file.
+  Che è provvisoria va scritto anche nel commento
+  della classe e nei suoi test.
+end note
+
+note bottom of WorldView
+  loadArea() costruisce l'area senza mostrarla,
+  showArea() la mostra al posto della precedente.
+  Aree segnaposto: una porta e un punto di arrivo
+  in ognuna, per andare e tornare.
+  Il punto di arrivo è un nodo vuoto, davanti
+  alla porta. markerData scrive i marcatori:
+  così la View non conosce la notazione.
+end note
+
+note bottom of AreaController
+  changeArea(): se l'area di destinazione non ha il
+  punto di arrivo, avvisa nel log, restituisce false
+  e il giocatore resta dov'è.
+  Il punto di arrivo può avere il parametro yaw: la
+  direzione dello sguardo, in gradi (0 = -Z, positivo
+  a sinistra). Se manca o non è un numero, resta
+  quella attuale; se non è un numero, avvisa nel log.
+  turnTo() riceve radianti: la conversione dai gradi
+  del marcatore la fa AreaController.
+  Il corpo della vecchia area si toglie dal
+  PhysicsSpace: staccare il nodo non basta.
+  Si chiama nel thread di gioco, mai durante
+  la visita della scena.
+end note
+
+note bottom of MapScanner
+  Prima raccoglie tutti gli oggetti marcati, poi
+  AreaController attacca i Control: la scena non
+  cambia durante la visita.
+  Marcatore non valido (id mancante, tipo
+  sconosciuto) o id doppio: avviso nel log
+  e oggetto ignorato. Di un id doppio
+  vale il primo oggetto.
+end note
+
+note bottom of MarkerBehaviourFactory
+  Un creatore per tipo. ARRIVAL non ne ha:
+  indica solo una posizione.
+  Parametri sbagliati: avviso nel log e
+  oggetto senza comportamento.
+end note
+
+note bottom of DoorControl
+  Parametri: area (destinazione) e arrival (id del
+  punto di arrivo). È un Interactable: si usa
+  con il tasto E (vedi Interaction).
+end note
+
+note bottom of MarkerInfo
+  Dati puri: il Model non conosce la scena.
+  type e nomi dei parametri sono quelli del gioco,
+  non quelli della notazione.
+  key(area) = area + "/" + id, per esempio
+  LABORATORY/porta_1. È la chiave con cui il passo 5
+  salverà lo stato: l'id è unico solo nella sua area.
+end note
+
+note bottom of GameSession
+  enterArea() cambia area e posizione insieme:
+  un salvataggio non può averle discordanti.
+end note
+@enduml
