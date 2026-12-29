@@ -9,7 +9,4 @@ import java.util.function.BooleanSupplier;
  * {@code new GameLauncher(game::newGame, game::continueGame)}.
  */
 public record GameLauncher(BooleanSupplier newGame, BooleanSupplier continueGame) {
-
-    /** Placeholder while the game is not connected: every action fails. */
-    public static final GameLauncher NOT_AVAILABLE = new GameLauncher(() -> false, () -> false);
 }
