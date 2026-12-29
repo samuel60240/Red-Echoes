@@ -1,0 +1,120 @@
+@startuml
+title Red Echoes - Finestra delle opzioni (schede e widget)
+
+skinparam classAttributeIconSize 0
+
+interface Screen {
+    + show(): void
+    + close(): void
+    + setInputEnabled(enabled: boolean): void
+}
+
+class OptionsMenu {
+    - facade: OptionsFacade
+    - back: Command
+    - keyCapture: KeyCapture
+    - rootContainer: Container
+    - statusLabel: Label
+    + OptionsMenu(back: Command, facade: OptionsFacade, guiNode: Node, keyCapture: KeyCapture)
+    - graphicsPage(): Container
+    - audioPage(): Container
+    - controlsPage(): Container
+    - gamePage(): Container
+    - preview(text: String): void
+    + show(): void
+    + close(): void
+    + setPosition(x: float, y: float): void
+    + getSize(): Vector3f
+}
+
+class TabbedPanel <<Lemur>>
+
+class IntSliderWidget {
+    + IntSliderWidget(title: String, min: int, max: int, initial: int)
+    + getValue(): int
+    + setValue(v: int): void
+    + setListener(l: IntConsumer): void
+}
+
+class SwitchWidget {
+    + SwitchWidget(title: String, initial: boolean)
+    + getValue(): boolean
+    + setValue(v: boolean): void
+    + setListener(l: Consumer<Boolean>): void
+}
+
+class TextFieldWidget {
+    + TextFieldWidget(title: String, initial: String, width: float)
+    + getValue(): String
+    + setValue(s: String): void
+    + setListener(l: Consumer<String>): void
+}
+
+class SelectorWidget {
+    - choices: List<String>
+    - index: int
+    + SelectorWidget(title: String, choices: List<String>, initialIndex: int)
+    + getValue(): String
+    + getIndex(): int
+    + setListener(l: Consumer<String>): void
+}
+
+class KeyBindWidget {
+    - capture: KeyCapture
+    - keyCode: int
+    + KeyBindWidget(action: String, initialKey: int, capture: KeyCapture)
+    + getKeyCode(): int
+    + setListener(l: IntConsumer): void
+}
+
+interface KeyCapture {
+    + captureNextKey(onKey: IntConsumer, onCancel: Runnable): void
+    + cancel(): void
+}
+
+class InputKeyCapture {
+    - input: InputManager
+    - onKey: IntConsumer
+    - onCancel: Runnable
+    + InputKeyCapture(input: InputManager)
+    + captureNextKey(onKey: IntConsumer, onCancel: Runnable): void
+    + cancel(): void
+    + onKeyEvent(evt: KeyInputEvent): void
+}
+
+class OptionsFacade <<Facade>>
+class MainMenuState
+class RedEchoesTheme
+
+Screen <|.. OptionsMenu
+OptionsMenu *-- TabbedPanel : GRAPHICS / AUDIO / CONTROLS / GAME
+OptionsMenu *-- IntSliderWidget
+OptionsMenu *-- SwitchWidget
+OptionsMenu *-- TextFieldWidget
+OptionsMenu *-- SelectorWidget
+OptionsMenu *-- KeyBindWidget
+OptionsMenu --> OptionsFacade : changeSetting / apply / resetToDefaults
+OptionsMenu --> KeyCapture : cancel() alla chiusura
+KeyBindWidget --> KeyCapture : captureNextKey()
+
+KeyCapture <|.. InputKeyCapture
+MainMenuState ..> InputKeyCapture : crea, cancel() in onDisable
+MainMenuState ..> OptionsMenu : crea (factory)
+
+RedEchoesTheme ..> IntSliderWidget : stili
+RedEchoesTheme ..> SelectorWidget : stili
+RedEchoesTheme ..> KeyBindWidget : stili
+
+note right of InputKeyCapture
+  Unico punto che ascolta la tastiera per riassegnare i tasti.
+  Una sola cattura alla volta; Esc annulla.
+  L'evento viene consumato: Esc non chiude la finestra.
+end note
+
+note bottom of OptionsMenu
+  Solo larghezza e altezza sono collegate a OptionsFacade;
+  gli altri controlli sono per ora solo anteprima.
+  Griglia delle righe: etichetta 160 | controllo 364.
+end note
+
+@enduml

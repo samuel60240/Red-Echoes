@@ -11,6 +11,8 @@ class MainMenuState extends BaseAppState {
     - screens: ScreenStack
     - back: Command
     - backListener: ActionListener
+    - background: MenuBackground
+    - keyCapture: InputKeyCapture
     # initialize(app: Application): void
     # cleanup(app: Application): void
     # onEnable(): void
@@ -91,9 +93,25 @@ class ScreenStack
 class OptionsMenu
 class ConfirmDialog
 
+class MenuBackground {
+    - guiNode: Node
+    - picture: Picture
+    + MenuBackground(assets: AssetManager, imagePath: String, guiNode: Node, screenWidth: float, screenHeight: float)
+    + show(): void
+    + close(): void
+}
+
+interface KeyCapture
+class InputKeyCapture
+
 note right of ScreenStack
   Navigazione tra schermate:
   dettagli in docs/uml/ui/screen
+end note
+
+note bottom of OptionsMenu
+  Finestra delle opzioni (schede, widget, KeyCapture):
+  dettagli in docs/uml/ui/options
 end note
 
 Command <|.. NewGameCommand
@@ -113,6 +131,10 @@ MainMenuState ..> Menu : crea
 MainMenuState ..> MenuFacade : crea
 MainMenuState ..> MenuController : crea e collega
 MainMenuState --> ScreenStack
+MainMenuState --> MenuBackground : show / close
+MainMenuState --> InputKeyCapture : cancel()
+KeyCapture <|.. InputKeyCapture
+OptionsMenu --> KeyCapture
 
 Menu --> MenuFacade
 MenuFacade --> "5" Command : invoca
