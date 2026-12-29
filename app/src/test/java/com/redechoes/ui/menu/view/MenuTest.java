@@ -31,14 +31,14 @@ class MenuTest {
 
     @Test
     void testShowWorkInProgressWithValidFeature() {
-        assertDoesNotThrow(() -> menu.showWorkInProgress("Load Game"));
+        assertDoesNotThrow(() -> menu.showStatus("Load Game"));
     }
 
     @Test
     void testShowWorkInProgressWithNullOrEmptyDoesNotThrow() {
         assertDoesNotThrow(() -> {
-            menu.showWorkInProgress("");
-            menu.showWorkInProgress(null);
+            menu.showStatus("");
+            menu.showStatus(null);
         });
     }
 

@@ -11,6 +11,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.redechoes.options.SettingsInit;
 import com.redechoes.ui.dialog.ConfirmDialog;
+import com.redechoes.ui.menu.controller.GameLauncher;
 import com.redechoes.ui.menu.controller.InputKeyCapture;
 import com.redechoes.ui.menu.controller.MenuController;
 import com.redechoes.ui.menu.controller.MenuFacade;
@@ -31,6 +32,7 @@ public class MainMenuState extends BaseAppState {
     private static final String BACKGROUND_IMAGE = "Interface/MainMenu/background.jpg";
 
     private final ScreenStack screens = new ScreenStack();
+    private GameLauncher game;
     private MenuBackground background;
     private InputKeyCapture keyCapture;
     private final Command back = new BackCommand(screens);
@@ -40,8 +42,19 @@ public class MainMenuState extends BaseAppState {
         }
     };
 
+    /**
+     * Connects the menu to the game. Must be called before the state is attached:
+     * the game needs the menu (to hide it) before the menu can get the game.
+     */
+    public void setGameLauncher(GameLauncher game) {
+        this.game = game;
+    }
+
     @Override
     protected void initialize(Application app) {
+        if (game == null) {
+            throw new IllegalStateException("MainMenuState.setGameLauncher must be called before attaching the state");
+        }
         Node guiNode = ((SimpleApplication) app).getGuiNode();
         keyCapture = new InputKeyCapture(app.getInputManager());
         background = new MenuBackground(app.getAssetManager(), BACKGROUND_IMAGE, guiNode,
@@ -60,7 +73,8 @@ public class MainMenuState extends BaseAppState {
                     Vector3f pos = centered(dialog.getSize());
                     dialog.setPosition(pos.x, pos.y);
                     return dialog;
-                });
+                },
+                game);
 
         Menu menu = new Menu(new MenuFacade(controller), guiNode);
         controller.setView(menu);

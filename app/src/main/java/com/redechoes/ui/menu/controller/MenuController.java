@@ -14,14 +14,16 @@ public class MenuController implements MenuActionTarget {
     private final ScreenStack screens;
     private final Supplier<Screen> optionsFactory;
     private final Supplier<Screen> exitDialogFactory;
+    private final GameLauncher game;
     private MenuView view;
     private Screen options;
 
     public MenuController(ScreenStack screens, Supplier<Screen> optionsFactory,
-                          Supplier<Screen> exitDialogFactory) {
+                          Supplier<Screen> exitDialogFactory, GameLauncher game) {
         this.screens = screens;
         this.optionsFactory = optionsFactory;
         this.exitDialogFactory = exitDialogFactory;
+        this.game = Objects.requireNonNull(game, "game");
     }
 
     /** The view is created after the controller, because it needs the facade built from it. */
@@ -31,17 +33,21 @@ public class MenuController implements MenuActionTarget {
 
     @Override
     public void onNewGame() {
-        view().showWorkInProgress("New Game");
+        if (!game.newGame().getAsBoolean()) {
+            view().showStatus("Could not start a new game");
+        }
     }
 
     @Override
     public void onLoadGame() {
-        view().showWorkInProgress("Load Game");
+        view().showStatus("Work in progress: Load Game");
     }
 
     @Override
     public void onContinueGame() {
-        view().showWorkInProgress("Continue Game");
+        if (!game.continueGame().getAsBoolean()) {
+            view().showStatus("No saved game to continue");
+        }
     }
 
     @Override

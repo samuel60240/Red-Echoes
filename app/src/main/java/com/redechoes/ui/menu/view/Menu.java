@@ -84,9 +84,9 @@ public class Menu implements Screen, MenuView {
     }
 
     @Override
-    public void showWorkInProgress(String feature) {
+    public void showStatus(String text) {
         if (statusLabel != null) {
-            statusLabel.setText("Work in progress: " + feature);
+            statusLabel.setText(text == null ? "" : text);
         }
     }
 
