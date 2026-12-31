@@ -1,6 +1,7 @@
 package com.redechoes.game.view;
 
 import com.jme3.math.FastMath;
+import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 
@@ -26,5 +27,10 @@ public class PlayerCamera {
                 -FastMath.sin(yaw) * horizontal, FastMath.sin(pitch), -FastMath.cos(yaw) * horizontal);
         camera.setLocation(feet.add(0f, EYE_HEIGHT, 0f));
         camera.lookAtDirection(direction, Vector3f.UNIT_Y);
+    }
+
+    /** Ray from the eyes in the direction of the view, without a limit. */
+    public Ray getViewRay() {
+        return new Ray(camera.getLocation(), camera.getDirection());
     }
 }

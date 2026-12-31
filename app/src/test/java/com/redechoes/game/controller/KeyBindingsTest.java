@@ -107,4 +107,27 @@ public class KeyBindingsTest {
         // assert
         assertEquals(KEY_ACTIONS, received);
     }
+
+    @Test
+    @DisplayName("TC04 - after enable, E triggers the interaction")
+    void tc04_enable_bindsInteractionKey() {
+        // arrange
+        keyBindings.enable(input);
+        listenToAllActions();
+
+        // act
+        keyboard.press(KeyInput.KEY_E);
+        keyboard.release(KeyInput.KEY_E);
+        input.update(0.016f);
+
+        // assert
+        assertEquals(List.of(GameAction.INTERACT.name()), received);
+    }
+
+    @Test
+    @DisplayName("TC05 - the name of the interaction key is E")
+    void tc05_getKeyName_returnsTheKey() {
+        // act + assert
+        assertEquals("E", keyBindings.getKeyName(GameAction.INTERACT));
+    }
 }

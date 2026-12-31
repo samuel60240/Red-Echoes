@@ -73,6 +73,17 @@ public class PlayerControl extends AbstractControl implements ActionListener, An
         pressedActions.clear();
     }
 
+    /** Moves the player at once. Session and camera follow at the next update. */
+    public void moveTo(Vector3f position) {
+        character.warp(position);
+    }
+
+    /** Looks horizontally in the given direction, in radians: 0 is -Z, positive turns left. */
+    public void turnTo(float newYaw) {
+        yaw = newYaw;
+        pitch = 0f;
+    }
+
     @Override
     protected void controlUpdate(float tpf) {
         // A velocity, not a displacement: it must not be multiplied by tpf

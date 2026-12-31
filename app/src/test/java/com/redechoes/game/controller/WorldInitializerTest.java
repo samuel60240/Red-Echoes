@@ -14,6 +14,7 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 import com.redechoes.game.model.Area;
 import com.redechoes.game.model.GameState;
+import com.redechoes.game.view.HudState;
 import com.redechoes.game.view.PlayerCamera;
 import com.redechoes.game.view.WorldView;
 
@@ -32,19 +33,29 @@ public class WorldInitializerTest {
         menuState = mock(AppState.class);
         BulletAppState physics = new BulletAppState();
         physics.setEnabled(false);
+        WorldView worldView = AreaFixture.newWorldView(new Node("root"));
+        Camera view = new Camera(640, 480);
+        PlayerCamera camera = new PlayerCamera(view);
+        KeyBindings keys = new KeyBindings();
+        HudState hud = new HudState(new Node("gui"));
+        InteractionState interaction = new InteractionState(worldView, camera, hud, keys);
         inGameState = new InGameState(
-                new WorldView(new Node("root"), new DesktopAssetManager(true)),
+                AreaFixture.newAreaController(worldView, physics, hud),
+                interaction,
+                worldView,
                 physics,
-                new PlayerCamera(new Camera(640, 480)),
+                camera,
                 new FakeMouseCursor(),
-                new KeyBindings());
+                keys);
         worldInitializer = new WorldInitializer(menuState, inGameState);
 
         Application app = mock(Application.class);
         when(app.getInputManager()).thenReturn(new FakeKeyInput().newInputManager());
+        when(app.getAssetManager()).thenReturn(new DesktopAssetManager(true));
+        when(app.getCamera()).thenReturn(view);
         AppStateManager stateManager = new AppStateManager(app);
         when(app.getStateManager()).thenReturn(stateManager);
-        stateManager.attachAll(physics, inGameState);
+        stateManager.attachAll(physics, hud, interaction, inGameState);
         stateManager.update(0f);
     }
 

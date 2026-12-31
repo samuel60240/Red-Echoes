@@ -217,4 +217,33 @@ public class PlayerControlTest {
         assertTrue(turnedLeft.x < -0.1f, "the camera did not turn: " + turnedLeft);
         assertVector(new Vector3f(0f, 0f, -1f), camera.getDirection());
     }
+
+    // ---------- Area change ----------
+
+    @Test
+    @DisplayName("TC12 - moveTo moves the player, the session and the camera")
+    void tc12_moveTo_movesEverything() {
+        // act
+        control.moveTo(new Vector3f(3f, 1f, -2f));
+        player.updateLogicalState(TPF);
+
+        // assert
+        assertVector(new Vector3f(3f, 1f, -2f), player.getLocalTranslation());
+        assertVector(new Vector3f(3f, 1f, -2f), session.getPosition());
+        assertVector(new Vector3f(3f, 2.7f, -2f), camera.getLocation());
+    }
+
+    @Test
+    @DisplayName("TC13 - turnTo receives radians and looks that way, horizontally")
+    void tc13_turnTo_turnsCamera() {
+        // arrange
+        look(GameAction.LOOK_UP, 0.5f);
+
+        // act
+        control.turnTo(FastMath.HALF_PI);
+        player.updateLogicalState(TPF);
+
+        // assert
+        assertVector(new Vector3f(-1f, 0f, 0f), camera.getDirection());
+    }
 }

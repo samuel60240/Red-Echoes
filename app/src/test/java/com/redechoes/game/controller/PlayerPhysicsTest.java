@@ -2,7 +2,6 @@ package com.redechoes.game.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.jme3.asset.DesktopAssetManager;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.control.BetterCharacterControl;
@@ -43,7 +42,9 @@ public class PlayerPhysicsTest {
 
         World(Area area) {
             Node rootNode = new Node("root");
-            Node scene = new WorldView(rootNode, new DesktopAssetManager(true)).showArea(area);
+            WorldView worldView = AreaFixture.newWorldView(rootNode);
+            Node scene = worldView.loadArea(area);
+            worldView.showArea(scene);
             rootNode.updateGeometricState();
             floorHalfSize = ((BoundingBox) scene.getChild("Floor").getWorldBound()).getZExtent();
 

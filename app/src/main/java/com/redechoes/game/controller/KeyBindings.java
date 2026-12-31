@@ -2,6 +2,7 @@ package com.redechoes.game.controller;
 
 import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
+import com.jme3.input.KeyNames;
 import com.jme3.input.MouseInput;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.input.controls.MouseAxisTrigger;
@@ -24,7 +25,14 @@ public class KeyBindings {
         triggers.put(GameAction.LOOK_RIGHT, new MouseAxisTrigger(MouseInput.AXIS_X, false));
         triggers.put(GameAction.LOOK_UP, new MouseAxisTrigger(MouseInput.AXIS_Y, false));
         triggers.put(GameAction.LOOK_DOWN, new MouseAxisTrigger(MouseInput.AXIS_Y, true));
+        triggers.put(GameAction.INTERACT, new KeyTrigger(KeyInput.KEY_E));
         triggers.put(GameAction.PAUSE, new KeyTrigger(KeyInput.KEY_ESCAPE));
+    }
+
+    /** Name of the key to show to the player, for example "E". */
+    public String getKeyName(GameAction action) {
+        Trigger trigger = triggers.get(action);
+        return trigger instanceof KeyTrigger key ? KeyNames.getName(key.getKeyCode()) : trigger.getName();
     }
 
     public void enable(InputManager input) {

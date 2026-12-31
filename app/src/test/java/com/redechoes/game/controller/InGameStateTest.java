@@ -6,17 +6,21 @@ import static org.mockito.Mockito.when;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.AppStateManager;
-import com.jme3.asset.AssetManager;
 import com.jme3.asset.DesktopAssetManager;
 import com.jme3.bullet.BulletAppState;
 import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
+import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
+import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
+import com.jme3.scene.Spatial;
+import com.jme3.scene.shape.Box;
 import com.redechoes.game.model.Area;
 import com.redechoes.game.model.GameSession;
 import com.redechoes.game.model.GameState;
+import com.redechoes.game.view.HudState;
 import com.redechoes.game.view.PlayerCamera;
 import com.redechoes.game.view.WorldView;
 
@@ -32,24 +36,9 @@ public class InGameStateTest {
     private static final float TPF = 1f / 60f;
     private static final float TOLERANCE = 0.05f;
 
-    /** WorldView that also remembers the last area shown. */
-    static class RecordingWorldView extends WorldView {
-        Area shown;
-
-        RecordingWorldView(Node rootNode, AssetManager assetManager) {
-            super(rootNode, assetManager);
-        }
-
-        @Override
-        public Node showArea(Area area) {
-            shown = area;
-            return super.showArea(area);
-        }
-    }
-
     private Node rootNode;
+    private Node guiNode;
     private Camera camera;
-    private RecordingWorldView worldView;
     private BulletAppState physics;
     private FakeMouseCursor cursor;
     private FakeKeyInput keyboard;
@@ -61,19 +50,27 @@ public class InGameStateTest {
     void setUp() {
         rootNode = new Node("root");
         camera = new Camera(640, 480);
-        worldView = new RecordingWorldView(rootNode, new DesktopAssetManager(true));
+        WorldView worldView = AreaFixture.newWorldView(rootNode);
         physics = new BulletAppState();
         physics.setEnabled(false);
         cursor = new FakeMouseCursor();
         keyboard = new FakeKeyInput();
         input = keyboard.newInputManager();
-        inGameState = new InGameState(worldView, physics, new PlayerCamera(camera), cursor, new KeyBindings());
+        guiNode = new Node("gui");
+        HudState hud = new HudState(guiNode);
+        PlayerCamera playerCamera = new PlayerCamera(camera);
+        KeyBindings keys = new KeyBindings();
+        InteractionState interaction = new InteractionState(worldView, playerCamera, hud, keys);
+        inGameState = new InGameState(AreaFixture.newAreaController(worldView, physics, hud), interaction,
+                worldView, physics, playerCamera, cursor, keys);
 
         Application app = mock(Application.class);
         when(app.getInputManager()).thenReturn(input);
+        when(app.getAssetManager()).thenReturn(new DesktopAssetManager(true));
+        when(app.getCamera()).thenReturn(camera);
         stateManager = new AppStateManager(app);
         when(app.getStateManager()).thenReturn(stateManager);
-        stateManager.attachAll(physics, inGameState);
+        stateManager.attachAll(physics, hud, interaction, inGameState);
         stateManager.update(0f);
     }
 
@@ -117,7 +114,6 @@ public class InGameStateTest {
     void tc01_start_isDisabled() {
         // assert
         assertFalse(inGameState.isEnabled());
-        assertNull(worldView.shown);
         assertEquals(0, rootNode.getQuantity());
     }
 
@@ -133,7 +129,6 @@ public class InGameStateTest {
         // assert
         assertTrue(inGameState.isEnabled());
         assertSame(session, inGameState.getSession());
-        assertEquals(Area.LABORATORY, worldView.shown);
         assertNotNull(rootNode.getChild("Laboratory"));
     }
 
@@ -339,5 +334,159 @@ public class InGameStateTest {
 
         inGameState.setPaused(false);
         assertFalse(cursor.visible);
+    }
+
+    // ---------- Area change ----------
+
+    @Test
+    @DisplayName("TC15 - ending the game after an area change leaves nothing behind")
+    void tc15_disable_afterAreaChange_removesEverything() {
+        // arrange
+        inGameState.startGame(sessionAt(Area.OPEN_WORLD, new Vector3f()));
+        run(1);
+        List<Spatial> doors = rootNode.descendantMatches(Spatial.class).stream()
+                .filter(object -> object.getControl(DoorControl.class) != null)
+                .toList();
+        assertEquals(1, doors.size(), "doors in the area");
+        doors.get(0).getControl(DoorControl.class).interact(inGameState.getSession());
+        run(1);
+        assertEquals(Area.LABORATORY, inGameState.getSession().getArea());
+        assertEquals(2, bodies(), "area and player");
+
+        // act
+        inGameState.setEnabled(false);
+
+        // assert
+        assertEquals(0, bodies());
+        assertEquals(0, rootNode.getQuantity());
+    }
+
+    // ---------- Interaction ----------
+
+    /** Puts an object in front of a player that starts at the origin. */
+    private FakeInteractable addObjectInFront() {
+        Geometry box = new Geometry("box", new Box(0.25f, 0.25f, 0.25f));
+        box.setLocalTranslation(0f, 1.7f, -2f);
+        FakeInteractable object = new FakeInteractable();
+        box.addControl(object);
+        ((Node) rootNode.getChild("OpenWorld")).attachChild(box);
+        return object;
+    }
+
+    private List<String> shownTexts() {
+        return AreaFixture.shownTexts(guiNode);
+    }
+
+    private void pressAndReleaseE() {
+        keyboard.press(KeyInput.KEY_E);
+        keyboard.release(KeyInput.KEY_E);
+        run(1);
+    }
+
+    /** Puts the player at the given position, looks at the target, checks the prompt and presses E. */
+    private void use(Vector3f position, Vector3f target, String prompt) {
+        PlayerControl player = players().get(0).getControl(PlayerControl.class);
+        Vector3f toTarget = target.subtract(position.add(0f, 1.7f, 0f));
+        float horizontal = FastMath.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
+        player.moveTo(position);
+        player.turnTo(FastMath.atan2(-toTarget.x, -toTarget.z));
+        player.onAnalog(GameAction.LOOK_DOWN.name(), FastMath.atan2(-toTarget.y, horizontal), TPF);
+        run(5);
+        assertTrue(shownTexts().contains("Premi E - " + prompt), prompt + " not in " + shownTexts());
+        pressAndReleaseE();
+    }
+
+    private void collectEquipment() {
+        use(new Vector3f(1.5f, 0f, -1.5f), new Vector3f(1.5f, 0.25f, -3f), "Raccogli l'equipaggiamento");
+    }
+
+    @Test
+    @DisplayName("TC16 - E uses the object in front once for each press")
+    void tc16_interactKey_usesObjectOnce() {
+        // arrange
+        inGameState.startGame(sessionAt(Area.OPEN_WORLD, new Vector3f()));
+        FakeInteractable object = addObjectInFront();
+        run(5);
+
+        // act + assert
+        keyboard.press(KeyInput.KEY_E);
+        run(30);
+        assertEquals(1, object.uses.size(), "key held down");
+
+        keyboard.release(KeyInput.KEY_E);
+        run(1);
+        assertEquals(1, object.uses.size(), "key released");
+
+        pressAndReleaseE();
+        assertEquals(2, object.uses.size(), "key pressed again");
+        assertSame(inGameState.getSession(), object.uses.get(0));
+    }
+
+    @Test
+    @DisplayName("TC17 - while paused the HUD is hidden and E does nothing")
+    void tc17_pause_hidesHudAndIgnoresInteraction() {
+        // arrange
+        inGameState.startGame(sessionAt(Area.OPEN_WORLD, new Vector3f()));
+        FakeInteractable object = addObjectInFront();
+        run(5);
+        List<String> prompt = List.of("Premi E - " + FakeInteractable.PROMPT);
+        assertEquals(prompt, shownTexts());
+
+        // act + assert
+        inGameState.setPaused(true);
+        pressAndReleaseE();
+        assertEquals(0, guiNode.getQuantity());
+        assertTrue(object.uses.isEmpty());
+
+        inGameState.setPaused(false);
+        run(1);
+        assertEquals(prompt, shownTexts());
+        assertTrue(object.uses.isEmpty());
+        pressAndReleaseE();
+        assertEquals(1, object.uses.size());
+    }
+
+    @Test
+    @DisplayName("TC18 - after the game the HUD is hidden, and a new game starts without collected objects")
+    void tc18_newGame_startsWithoutCollectedObjects() {
+        // arrange
+        inGameState.startGame(sessionAt(Area.OPEN_WORLD, new Vector3f()));
+        collectEquipment();
+        assertTrue(shownTexts().contains("Equipaggiamento raccolto"));
+        assertNull(rootNode.getChild("Collectible"));
+
+        // act + assert
+        inGameState.setEnabled(false);
+        assertEquals(0, guiNode.getQuantity());
+
+        inGameState.startGame(sessionAt(Area.OPEN_WORLD, new Vector3f()));
+        run(1);
+        assertNotNull(guiNode.getChild("Crosshair"));
+        assertEquals(List.of(), shownTexts());
+        assertNotNull(rootNode.getChild("Collectible"));
+        assertEquals(List.of(), inGameState.getSession().toGameState().getInventario());
+    }
+
+    @Test
+    @DisplayName("TC19 - equipment, door, clue and way back, using only E")
+    void tc19_fullRoute_withInteractionKey() {
+        // arrange
+        inGameState.startGame(sessionAt(Area.OPEN_WORLD, new Vector3f()));
+        GameSession session = inGameState.getSession();
+
+        // act + assert
+        collectEquipment();
+        assertEquals(List.of("placeholder-equipment"), session.toGameState().getInventario());
+
+        use(new Vector3f(8f, 0f, -4f), new Vector3f(8f, 1.25f, -6f), "Entra nel laboratorio");
+        assertEquals(Area.LABORATORY, session.getArea());
+
+        use(new Vector3f(-2f, 0f, -3.5f), new Vector3f(-2f, 1.1f, -5f), "Raccogli l'indizio");
+        assertEquals(List.of("placeholder-clue"), session.toGameState().getIndizi());
+
+        use(new Vector3f(6f, 0f, -7.5f), new Vector3f(6f, 1.25f, -9.5f), "Esci dal laboratorio");
+        assertEquals(Area.OPEN_WORLD, session.getArea());
+        assertNull(rootNode.getChild("Collectible"), "the equipment came back");
+        assertEquals(2, bodies(), "area and player");
     }
 }

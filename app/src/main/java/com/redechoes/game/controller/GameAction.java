@@ -13,5 +13,6 @@ public enum GameAction {
     LOOK_RIGHT,
     LOOK_UP,
     LOOK_DOWN,
+    INTERACT,
     PAUSE
 }

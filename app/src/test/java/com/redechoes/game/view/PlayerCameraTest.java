@@ -3,6 +3,7 @@ package com.redechoes.game.view;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.jme3.math.FastMath;
+import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 
@@ -57,5 +58,19 @@ public class PlayerCameraTest {
         playerCamera.place(new Vector3f(), 0f, FastMath.QUARTER_PI);
         float half = FastMath.sqrt(0.5f);
         assertVector(new Vector3f(0f, half, -half), camera.getDirection());
+    }
+
+    @Test
+    @DisplayName("TC04 - the view ray starts at the eyes and follows the view")
+    void tc04_getViewRay_followsTheView() {
+        // arrange
+        playerCamera.place(new Vector3f(3f, 1f, -2f), FastMath.HALF_PI, 0f);
+
+        // act
+        Ray ray = playerCamera.getViewRay();
+
+        // assert
+        assertVector(new Vector3f(3f, 2.7f, -2f), ray.getOrigin());
+        assertVector(new Vector3f(-1f, 0f, 0f), ray.getDirection());
     }
 }
