@@ -24,6 +24,7 @@ import com.redechoes.game.view.WorldView;
 import com.redechoes.memory.datamanager.DataManager;
 import com.redechoes.options.SettingsInit;
 import com.redechoes.ui.menu.MainMenuState;
+import com.redechoes.ui.menu.controller.GameLauncher;
 import com.redechoes.ui.theme.RedEchoesTheme;
 import com.simsilica.lemur.GuiGlobals;
 import java.nio.file.Path;
@@ -63,8 +64,8 @@ public class Main extends SimpleApplication {
         PauseState pauseState = new PauseState(inGameState, pauseMenu, menuState);
 
         WorldInitializer worldInitializer = new WorldInitializer(menuState, inGameState);
-        menuState.setGameFacade(new GameFacade(DataManager.getInstance(), worldInitializer));
-
+        GameFacade game = new GameFacade(DataManager.getInstance(), worldInitializer);
+        menuState.setGameLauncher(new GameLauncher(game::newGame, game::continueGame));
         // Physics last: on exit the states are cleaned up in this order, and the game still needs it
         stateManager.attachAll(menuState, hud, interaction, inGameState, pauseState, physics);
 

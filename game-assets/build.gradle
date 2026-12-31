@@ -17,6 +17,3 @@ sourceSets {
         resources.srcDirs = ['src/main/assets']
     }
 }
-
-// Desktop distributions use the replaceable bucket JARs produced by packGameAssets.
-tasks.named('jar') { enabled = false }

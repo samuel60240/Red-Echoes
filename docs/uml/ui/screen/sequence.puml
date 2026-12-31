@@ -1,0 +1,58 @@
+@startuml
+title Red Echoes - Diagramma di sequenza della navigazione (ScreenStack)
+
+actor Utente
+participant "state: MainMenuState" as State
+participant "back: BackCommand" as Back
+participant "screens: ScreenStack" as Stack
+boundary "menu: Menu" as Menu
+boundary "options: OptionsMenu" as Options
+boundary "dialog: ConfirmDialog" as Dialog
+
+== push: una schermata sostituisce l'altra ==
+Stack -> Menu : close()
+Stack -> Options : show()
+note right of Stack : stack: [menu, options]
+
+== pop con Indietro o Esc ==
+alt pulsante Indietro
+  Utente -> Options : Indietro
+  Options -> Back : execute()
+else tasto Esc
+  Utente -> State : Esc
+  State -> Back : execute()
+end
+Back -> Stack : pop()
+Stack -> Options : close()
+Stack -> Menu : show()
+Stack -> Menu : setInputEnabled(true)
+note right of Stack : stack: [menu]
+
+== pushOverlay: il dialogo va sopra il menu ==
+Stack -> Menu : setInputEnabled(false)
+Stack -> Dialog : show()
+note right of Stack : stack: [menu, dialog (overlay)]\nil menu resta visibile ma non cliccabile
+
+== Disattivazione e riattivazione del menu ==
+State -> Stack : hideVisible()  [onDisable]
+Stack -> Dialog : close()
+Stack -> Menu : close()
+State -> Stack : showVisible()  [onEnable]
+Stack -> Dialog : show()
+Stack -> Menu : show()
+
+== pop dell'overlay con No o Esc ==
+Utente -> Dialog : No
+Dialog -> Back : execute()
+Back -> Stack : pop()
+Stack -> Dialog : close()
+Stack -> Menu : show()
+Stack -> Menu : setInputEnabled(true)
+note right of Stack : stack: [menu]
+
+== pop sull'ultima schermata ==
+Utente -> State : Esc
+State -> Back : execute()
+Back -> Stack : pop()
+note right of Stack : una sola schermata: nessun effetto
+@enduml

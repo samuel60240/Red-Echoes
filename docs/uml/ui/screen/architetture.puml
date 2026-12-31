@@ -1,0 +1,78 @@
+@startuml
+title Red Echoes - Navigazione tra schermate (ScreenStack)
+
+skinparam classAttributeIconSize 0
+
+interface Screen {
+    + show(): void
+    + close(): void
+    + setInputEnabled(enabled: boolean): void
+}
+
+class ScreenStack {
+    - entries: Deque<Entry>
+    + push(screen: Screen): void
+    + pushOverlay(screen: Screen): void
+    + pop(): void
+    + showVisible(): void
+    + hideVisible(): void
+    - setVisibleInputEnabled(enabled: boolean): void
+}
+
+class Entry <<record>> {
+    + screen: Screen
+    + overlay: boolean
+}
+
+interface Command {
+    + execute(): void
+}
+
+class BackCommand {
+    - screens: ScreenStack
+    + BackCommand(screens: ScreenStack)
+    + execute(): void
+}
+
+class ConfirmDialog {
+    - guiNode: Node
+    - root: Container
+    + ConfirmDialog(question: String, guiNode: Node, onYes: Command, onNo: Command)
+    + show(): void
+    + close(): void
+    + setPosition(x: float, y: float): void
+    + getSize(): Vector3f
+}
+
+class Menu
+class OptionsMenu
+class MainMenuState
+
+ScreenStack *-- "0..*" Entry
+Entry --> Screen
+
+Command <|.. BackCommand
+BackCommand --> ScreenStack : pop()
+
+Screen <|.. Menu
+Screen <|.. OptionsMenu
+Screen <|.. ConfirmDialog
+
+ConfirmDialog --> "2" Command : Si / No
+OptionsMenu --> Command : Indietro
+MainMenuState --> BackCommand : Esc
+
+note right of ScreenStack
+  push: nasconde le schermate visibili e mostra la nuova.
+  pushOverlay: la nuova va sopra, quella sotto resta visibile
+  ma con l'input disattivato.
+  pop: chiude la schermata in cima e riattiva quella sotto;
+  l'ultima schermata non viene mai rimossa.
+end note
+
+note bottom of Screen
+  setInputEnabled ha un'implementazione vuota di default:
+  solo Menu la ridefinisce (disattiva i suoi pulsanti).
+end note
+
+@enduml
